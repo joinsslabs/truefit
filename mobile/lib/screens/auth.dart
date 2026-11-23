@@ -49,7 +49,7 @@ class _AuthScreenState extends State<AuthScreen> {
               Container(width: 38, height: 38, decoration: BoxDecoration(color: purple, borderRadius: BorderRadius.circular(12)),
                   child: const Icon(Icons.checkroom, color: Colors.white, size: 22)),
               const SizedBox(width: 10),
-              const Text('TrueFit Studio', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+              const Text('Luzige Fit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
               const Spacer(),
               TextButton(onPressed: () => go(AuthView.login), child: const Text('Sign In', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
             ]),
@@ -114,7 +114,7 @@ class _AuthScreenState extends State<AuthScreen> {
         if (view == AuthView.signup) CheckboxListTile(
           contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: accepted,
           onChanged: (v) => setState(() => accepted = v ?? false),
-          title: const Text('I agree to the TrueFit Studio Terms of Service and Privacy Policy.', style: TextStyle(fontSize: 13)),
+          title: const Text('I agree to the Luzige Fit Terms of Service and Privacy Policy.', style: TextStyle(fontSize: 13)),
         ),
         const SizedBox(height: 12),
         FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)), onPressed: () => _submit(s),

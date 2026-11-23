@@ -237,7 +237,7 @@ class _InfoSheetState extends State<_InfoSheet> {
         ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.shield_outlined), title: const Text('Privacy Policy'), onTap: () => setState(() => view = 'privacy')),
       ],
       if (view == 'terms') ...[
-        const Text('TrueFit Studio provides style inspiration, AI-assisted measurement estimates, and custom fitting workflows for the studio.'),
+        const Text('Luzige Fit provides style inspiration, AI-assisted measurement estimates, and custom fitting workflows for the studio.'),
         const SizedBox(height: 8),
         const Text('Always review AI-generated measurements against a physical tape measure before final cutting on bespoke commissions.'),
         back(),
@@ -245,7 +245,7 @@ class _InfoSheetState extends State<_InfoSheet> {
       if (view == 'privacy') ...[
         const Text('Your measurement profiles, saved looks, and order records are stored on this device and attached only when you submit a fitting request.'),
         const SizedBox(height: 8),
-        const Text('Photos used in Fit Studio or Book Fitting are sent to the TrueFit server for analysis on demand and are not stored there.'),
+        const Text('Photos used in Fit Studio or Book Fitting are sent to the Luzige Fit server for analysis on demand and are not stored there.'),
         back(),
       ],
       if (view == 'help') ...[

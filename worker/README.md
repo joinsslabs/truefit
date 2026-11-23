@@ -1,4 +1,4 @@
-# TrueFit AI API (Cloudflare Worker)
+# Luzige Fit API (Cloudflare Worker)
 
 Free hosting for the two AI endpoints (`/api/fit-analyze`, `/api/style-analyze`). The Cloudflare free plan needs no card, so it cannot bill you; if you ever pass 100,000 requests in a day, extra requests are refused, not charged.
 

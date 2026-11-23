@@ -542,7 +542,7 @@ export const ProfileView: React.FC<{
             {activeSheet === "terms" && (
               <div className="text-sm text-[#6E687B] space-y-3 leading-relaxed">
                 <p>
-                  TrueFit AI provides style inspiration, AI-assisted measurement estimates, and
+                  Luzige Fit provides style inspiration, AI-assisted measurement estimates, and
                   custom fitting workflows for the studio.
                 </p>
                 <p>

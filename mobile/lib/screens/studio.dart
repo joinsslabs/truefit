@@ -18,7 +18,7 @@ class StudioScreen extends StatefulWidget {
 
 class _StudioScreenState extends State<StudioScreen> {
   bool inches = false, analyzing = false, adding = false;
-  String garment = 'Ankara / Couture';
+  String garment = 'Ankara / Luzige couture';
   int delay = 8;
   Uint8List? front, side;
   final newName = TextEditingController();
@@ -172,7 +172,7 @@ class _StudioScreenState extends State<StudioScreen> {
           const SizedBox(width: 10),
           Expanded(child: DropdownButtonFormField<String>(
             initialValue: garment, isExpanded: true, decoration: const InputDecoration(labelText: 'Outfit style', isDense: true),
-            items: [for (final g in const ['Ankara / Couture', 'Modern Agbada', 'Classic Suit', 'Casual Co-ord']) DropdownMenuItem(value: g, child: Text(g, overflow: TextOverflow.ellipsis))],
+            items: [for (final g in const ['Ankara / Luzige couture', 'Modern Agbada', 'Classic Suit', 'Casual Co-ord']) DropdownMenuItem(value: g, child: Text(g, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() => garment = v!),
           )),
         ]),

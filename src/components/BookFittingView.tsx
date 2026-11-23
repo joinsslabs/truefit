@@ -18,7 +18,8 @@ import {
   OUTFITS,
   STUDIO_FABRICS,
 } from "../data/catalog";
-import { CustomStyleAnalysis, FitProfile, Outfit } from "../types";
+import { CustomPicture, CustomerPreferences, CustomStyleAnalysis, FitProfile, Outfit } from "../types";
+import { SketchAndNotesSection } from "./SketchAndNotesSection";
 
 interface BookFittingViewProps {
   profiles: FitProfile[];
@@ -39,6 +40,9 @@ interface BookFittingViewProps {
     isRushOrder: boolean;
     appointmentSlot: string;
     profile: FitProfile;
+    sketchDataUrl?: string;
+    customPictures?: CustomPicture[];
+    preferences?: CustomerPreferences;
   }) => void;
   onNotify: (msg: string) => void;
 }
@@ -67,6 +71,13 @@ export const BookFittingView: React.FC<BookFittingViewProps> = ({
     FITTING_TIME_SLOTS[0]
   );
   const [fabricNote, setFabricNote] = useState<string>("");
+  const [sketchDataUrl, setSketchDataUrl] = useState<string>("");
+  const [customPictures, setCustomPictures] = useState<CustomPicture[]>([]);
+  const [preferences, setPreferences] = useState<CustomerPreferences>({
+    likes: ["Corset Boning", "Mermaid Silhouette", "Dramatic Train"],
+    dislikes: ["No Itchy Lace"],
+    notes: "",
+  });
 
   const customFileRef = useRef<HTMLInputElement | null>(null);
 
@@ -172,6 +183,9 @@ export const BookFittingView: React.FC<BookFittingViewProps> = ({
       isRushOrder,
       appointmentSlot,
       profile: activeProfile,
+      sketchDataUrl: sketchDataUrl || undefined,
+      customPictures: customPictures.length > 0 ? customPictures : undefined,
+      preferences,
     });
     setFabricNote("");
     onClearPreselected();
@@ -428,6 +442,18 @@ export const BookFittingView: React.FC<BookFittingViewProps> = ({
             />
           </div>
 
+          {/* Interactive Sketchpad, Likes & Dislikes, and Custom Pictures */}
+          <div className="pt-2">
+            <SketchAndNotesSection
+              initialSketch={sketchDataUrl}
+              onSaveSketch={setSketchDataUrl}
+              customPictures={customPictures}
+              onUpdatePictures={setCustomPictures}
+              preferences={preferences}
+              onUpdatePreferences={setPreferences}
+            />
+          </div>
+
           <button
             type="submit"
             disabled={isAnalyzingStyle}
@@ -499,7 +525,7 @@ export const BookFittingView: React.FC<BookFittingViewProps> = ({
                   </>
                 ) : (
                   <p className="text-xs text-[#6E687B]">
-                    Upload any dress, Agbada, suit, or kaftan photo for automatic construction &amp; yardage analysis.
+                    Upload any prom gown, evening dress, corset, or gala outfit photo for automatic construction &amp; yardage analysis.
                   </p>
                 )}
               </div>

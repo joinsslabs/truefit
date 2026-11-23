@@ -1,4 +1,16 @@
-export type OutfitCategory = "Ankara" | "Traditional" | "Casual" | "Formal";
+export type OutfitCategory = "Prom" | "Bridal" | "Evening" | "Pageant" | "Cocktail" | "Ready-To-Wear";
+
+export interface CustomPicture {
+  id: string;
+  url: string;
+  note?: string;
+}
+
+export interface CustomerPreferences {
+  likes: string[];
+  dislikes: string[];
+  notes?: string;
+}
 
 export interface Outfit {
   id: string;
@@ -113,6 +125,9 @@ export interface TailoringOrder {
   fitProfileLabel: string;
   measurementsSnapshot: Measurements;
   tailorGuidance?: string;
+  sketchDataUrl?: string;
+  customPictures?: CustomPicture[];
+  preferences?: CustomerPreferences;
   messages: OrderMessage[];
 }
 
@@ -130,6 +145,7 @@ export interface AppSettings {
 export type MainTab =
   | "home"
   | "studio"
+  | "gallery"
   | "book"
   | "saved"
   | "orders"

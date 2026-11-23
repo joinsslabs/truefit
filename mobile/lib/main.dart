@@ -15,16 +15,16 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
   await state.load();
-  runApp(AppScope(state: state, child: const TrueFitApp()));
+  runApp(AppScope(state: state, child: const LuzigeFitApp()));
 }
 
-class TrueFitApp extends StatelessWidget {
-  const TrueFitApp({super.key});
+class LuzigeFitApp extends StatelessWidget {
+  const LuzigeFitApp({super.key});
   @override
   Widget build(BuildContext context) {
     final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return MaterialApp(
-      title: 'TrueFit Studio',
+      title: 'Luzige Fit',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -110,7 +110,7 @@ class _RootState extends State<Root> {
           leading: const {AppTab.saved, AppTab.orders, AppTab.tailorDesk}.contains(s.tab) ? BackButton(onPressed: () => s.go(AppTab.profile)) : null,
           title: GestureDetector(onTap: () => s.go(AppTab.home), child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.checkroom, color: purple), SizedBox(width: 8),
-            Text('TrueFit Studio', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+            Text('Luzige Fit', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: -0.3)),
           ])),
           actions: [
             IconButton(tooltip: 'Saved looks', onPressed: () => s.go(AppTab.saved),

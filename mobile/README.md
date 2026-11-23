@@ -16,7 +16,7 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
-## TrueFit AI (Flutter / Dart)
+## Luzige Fit (Flutter / Dart)
 
 Dart version of the TrueFit web app: welcome and sign-in, home lookbook, Fit Studio (named fit profiles, auto-capture photo scan, measurement sliders), Book Fitting (lookbook or your own inspiration photo), Saved Looks, My Orders with studio messages, Tailor Studio Desk and cut-sheets. Data is saved on the device.
 

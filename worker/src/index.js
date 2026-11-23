@@ -1,4 +1,4 @@
-// TrueFit AI API on Cloudflare Workers (free plan, no card needed).
+// Luzige Fit API on Cloudflare Workers (free plan, no card needed).
 // Same two endpoints as server.ts, so the apps don't change:
 //   POST /api/fit-analyze    body measurements from front (+ optional side) photo
 //   POST /api/style-analyze  garment breakdown from an inspiration photo
@@ -68,7 +68,7 @@ const image = (b64, mime) => ({ inlineData: { mimeType: mime, data: b64 } });
 async function fitAnalyze(env, body) {
   const { heightCm, weightKg, fitPreference, garmentStyle, notes, imageBase64, imageMimeType, sideImageBase64, sideImageMimeType } = body;
   const lines = [
-    "You are an expert bespoke master tailor and AI body-measurement vision specialist for TrueFit AI.",
+    "You are an expert bespoke master tailor and AI body-measurement vision specialist for Luzige Fit.",
     "Analyze the client's front photo (and optional side profile photo) along with calibration inputs to extract detailed anatomical garment proportions and measurements in centimeters (cm).",
     `Calibration Height: ${heightCm ?? 172} cm (use this as the vertical scale anchor when estimating lengths and circumferences).`,
     weightKg ? `Reference Weight: ${weightKg} kg.` : "Reference Weight: estimate visually from the photo(s).",
@@ -111,7 +111,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (pathname === "/" || pathname === "") {
-      return json({ ok: true, service: "TrueFit AI API", health: "/api/health", geminiKeySet: Boolean(env.GEMINI_API_KEY) }, 200, h);
+      return json({ ok: true, service: "Luzige Fit API", health: "/api/health", geminiKeySet: Boolean(env.GEMINI_API_KEY) }, 200, h);
     }
     if (pathname === "/api/health") {
       return json({ ok: true, model: env.GEMINI_MODEL || "gemini-4-hydrogen", geminiKeySet: Boolean(env.GEMINI_API_KEY) }, 200, h);

@@ -169,10 +169,10 @@ class UserAccount {
 const heroImage = 'assets/images/hero_atelier_studio.jpg';
 
 const houseAtelier = Atelier(
-  id: 'ifeoma-couture', name: 'Ifeoma Couture', location: 'Abuja, Nigeria',
-  specialty: 'Bespoke Ankara, Traditional & Contemporary Tailoring', rating: 4.9, completedCount: 340, turnaround: '7–14 days',
-  tint: 0xFFFFE9D9, startingPrice: 'From ₦18,000',
-  bio: 'Private bespoke tailoring studio specializing in precision-cut Ankara silhouettes, contemporary Agbada ensembles, fluid silk boubous, and made-to-measure suiting.',
+  id: 'luzige-couture', name: 'Luzige Couture', location: 'New York & Abuja · Shipping Nationwide across US',
+  specialty: 'Bespoke US Prom Gowns, Pageant, Bridal & Gala Haute Couture', rating: 4.98, completedCount: 620, turnaround: '3–4 weeks (Rush available)',
+  tint: 0xFFFBF7EE, startingPrice: 'From \$450',
+  bio: 'Luxury couture fashion house specializing in showstopping custom Prom gowns, sculpted corset mermaid silhouettes, floor-sweeping gala dresses, and red carpet bespoke creations.',
 );
 
 const studioFabrics = [

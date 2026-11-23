@@ -18,9 +18,10 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
   ordersCount,
 }) => {
   const navItems: { id: MainTab; label: string }[] = [
-    { id: "home", label: "Home" },
+    { id: "home", label: "US Prom & Gala" },
+    { id: "gallery", label: "Studio Gallery" },
     { id: "studio", label: "Fit Studio" },
-    { id: "book", label: "Book Fitting" },
+    { id: "book", label: "Custom Couture" },
     { id: "saved", label: savedCount > 0 ? `Saved (${savedCount})` : "Saved" },
     { id: "orders", label: ordersCount > 0 ? `Orders (${ordersCount})` : "Orders" },
   ];
@@ -33,7 +34,7 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
           onClick={() => onSelectTab("home")}
           className="font-display text-xl font-bold tracking-tight text-[#211D2B] whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7654E8] rounded-md"
         >
-          TrueFit AI
+          Luzige Fit
         </button>
 
         <nav className="hidden md:flex items-center gap-7" aria-label="Primary">

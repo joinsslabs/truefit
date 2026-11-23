@@ -71,7 +71,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               <Shirt className="w-5 h-5" />
             </span>
             <span className="font-display text-xl font-bold tracking-tight text-[#211D2B]">
-              TrueFit AI
+              Luzige Fit
             </span>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -101,8 +101,8 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               Your style. Your perfect fit.
             </h1>
             <p className="text-base sm:text-lg text-[#6E687B] leading-relaxed max-w-xl">
-              Browse curated Ankara, traditional, and contemporary silhouettes, capture your
-              AI-assisted measurements automatically, and book your custom piece directly with the studio.
+              Browse curated US Prom gowns, red carpet evening couture, and gala silhouettes, capture your
+              AI-assisted measurements automatically, and commission your custom piece directly with Luzige Couture.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -151,7 +151,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
             <div className="relative rounded-3xl overflow-hidden bg-[#EAE3FF] aspect-[4/3] lg:aspect-[5/4] shadow-[0_20px_50px_rgba(33,29,43,0.08)]">
               <img
                 src={HERO_ATELIER_IMAGE}
-                alt="TrueFit AI modern bespoke tailoring atelier"
+                alt="Luzige Fit modern bespoke tailoring atelier"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -173,7 +173,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
 
         <footer className="w-full max-w-6xl mx-auto px-6 py-5 text-xs text-[#6E687B] flex items-center justify-between border-t border-[#211D2B]/5">
           <span>Made for your style. Built for your fit.</span>
-          <span>TrueFit AI</span>
+          <span>Luzige Fit</span>
         </footer>
       </div>
     );
@@ -350,7 +350,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                     onChange={(e) => setAcceptedTerms(e.target.checked)}
                     className="mt-0.5 rounded accent-[#7654E8] w-4 h-4"
                   />
-                  <span>I agree to the TrueFit AI Terms of Service and Privacy Policy.</span>
+                  <span>I agree to the Luzige Fit Terms of Service and Privacy Policy.</span>
                 </label>
 
                 <button

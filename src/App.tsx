@@ -33,6 +33,8 @@ import {
   ProfileView,
   SavedLooksView,
 } from "./components/ProfileAndSubViews";
+import { StudioGallery } from "./components/StudioGallery";
+import { CustomPicture, CustomerPreferences } from "./types";
 
 const STORAGE_KEYS = {
   user: "truefit_user_v1",
@@ -227,6 +229,9 @@ export default function App() {
     isRushOrder,
     appointmentSlot,
     profile,
+    sketchDataUrl,
+    customPictures,
+    preferences,
   }: {
     outfitName: string;
     outfitImage: string;
@@ -239,6 +244,9 @@ export default function App() {
     isRushOrder: boolean;
     appointmentSlot: string;
     profile: FitProfile;
+    sketchDataUrl?: string;
+    customPictures?: CustomPicture[];
+    preferences?: CustomerPreferences;
   }) => {
     const guidanceParts: string[] = [];
     if (profile.analysis?.easeRecommendation) {
@@ -279,6 +287,9 @@ export default function App() {
       fitProfileLabel: profile.label,
       measurementsSnapshot: { ...profile.measurements },
       tailorGuidance: guidanceParts.join(" · ") || undefined,
+      sketchDataUrl,
+      customPictures,
+      preferences,
       messages: [],
     };
     setOrders((prev) => [newOrder, ...prev]);
@@ -344,10 +355,11 @@ export default function App() {
 
   const categories: ("For You" | OutfitCategory)[] = [
     "For You",
-    "Ankara",
-    "Traditional",
-    "Casual",
-    "Formal",
+    "Prom",
+    "Evening",
+    "Bridal",
+    "Pageant",
+    "Cocktail",
   ];
 
   if (!user) {
@@ -383,30 +395,30 @@ export default function App() {
             {/* Editorial Split Hero */}
             <section className="rounded-3xl bg-[#211D2B] text-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-[0_20px_50px_rgba(33,29,43,0.12)]">
               <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center space-y-5">
-                <p className="text-xs font-semibold tracking-wider uppercase text-[#EAE3FF]">
-                  {HOUSE_ATELIER.name} · Bespoke Studio
+                <p className="text-xs font-semibold tracking-wider uppercase text-[#C1A765]">
+                  {HOUSE_ATELIER.name} · US Prom & Gala Haute Couture 2026
                 </p>
                 <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.1] tracking-tight text-balance">
-                  Your perfect fit. Your own style.
+                  Turn Every Head at Prom with 1-of-1 Bespoke Couture
                 </h1>
                 <p className="text-sm sm:text-base text-white/80 max-w-lg leading-relaxed">
-                  Explore made-to-measure Ankara, traditional, and contemporary silhouettes,
-                  capture your measurements automatically, or upload your own style inspiration.
+                  Design your dream Prom gown or custom tuxedo. Sketch directly on our canvas, visualize in our real-time AI Studio Gallery, and calibrate your fit with AI body-scanning.
                 </p>
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setActiveTab("studio")}
-                    className="px-6 py-3.5 rounded-xl bg-white text-[#7654E8] font-bold text-sm hover:bg-[#EAE3FF] transition-colors min-h-[48px] whitespace-nowrap"
+                    onClick={() => setActiveTab("gallery")}
+                    className="px-6 py-3.5 rounded-xl bg-[#C1A765] text-black font-bold text-sm hover:bg-[#D4BC7B] transition-colors min-h-[48px] whitespace-nowrap shadow-lg flex items-center gap-2"
                   >
-                    Create My Fit Profile
+                    <Sparkles className="w-4 h-4" />
+                    <span>Real-Time Studio Gallery</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("book")}
                     className="px-5 py-3.5 rounded-xl border border-white/25 text-white font-semibold text-sm hover:bg-white/10 transition-colors min-h-[48px] whitespace-nowrap"
                   >
-                    Book a Fitting
+                    Sketch & Custom Order
                   </button>
                 </div>
               </div>
@@ -414,7 +426,7 @@ export default function App() {
               <div className="lg:col-span-5 relative min-h-[240px] lg:min-h-full">
                 <img
                   src={HERO_ATELIER_IMAGE}
-                  alt="TrueFit AI tailoring studio"
+                  alt="Luzige Fit tailoring studio"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -504,6 +516,30 @@ export default function App() {
                 Book Your Fitting
               </button>
             </section>
+          </div>
+        )}
+
+        {activeTab === "gallery" && (
+          <div className="max-w-6xl mx-auto px-5 sm:px-6 py-8">
+            <StudioGallery
+              onSelectForOrder={(customPrompt, imageUrl) => {
+                setPreselectedOutfit({
+                  id: `custom-${Date.now()}`,
+                  name: customPrompt.slice(0, 40) + " (Custom)",
+                  category: "Prom",
+                  priceNaira: 650,
+                  priceLabel: "Custom Quote (From $650)",
+                  image: imageUrl,
+                  surfaceTint: "#FBF7EE",
+                  aspectClass: "aspect-[3/4]",
+                  fabric: "Custom Selected Fabric",
+                  leadTime: "3–4 weeks",
+                  minDays: 21,
+                  description: customPrompt,
+                });
+                setActiveTab("book");
+              }}
+            />
           </div>
         )}
 

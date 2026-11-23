@@ -162,6 +162,71 @@ export const CutSheetModal: React.FC<CutSheetModalProps> = ({
                   </dd>
                 </div>
               )}
+
+              {/* Likes & Dislikes Dossier */}
+              {order.preferences && (
+                <div className="sm:col-span-2 space-y-2 pt-2 border-t border-[#211D2B]/10">
+                  <dt className="text-[#6E687B] font-bold uppercase tracking-wider text-[11px]">
+                    Client Style Preferences &amp; Dislikes
+                  </dt>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div className="bg-[#FAF8FC] p-2.5 rounded-xl border border-[#7654E8]/20">
+                      <span className="font-bold text-[#7654E8] block mb-1">✓ Features Loved:</span>
+                      <p className="text-[#211D2B]">
+                        {order.preferences.likes.length > 0
+                          ? order.preferences.likes.join(", ")
+                          : "None specified"}
+                      </p>
+                    </div>
+                    <div className="bg-[#FFF5F5] p-2.5 rounded-xl border border-red-200">
+                      <span className="font-bold text-red-600 block mb-1">✕ Features to Avoid:</span>
+                      <p className="text-[#211D2B]">
+                        {order.preferences.dislikes.length > 0
+                          ? order.preferences.dislikes.join(", ")
+                          : "None specified"}
+                      </p>
+                    </div>
+                  </div>
+                  {order.preferences.notes && (
+                    <p className="text-xs text-[#6E687B] italic">
+                      Note: &ldquo;{order.preferences.notes}&rdquo;
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Attached Custom Sketch */}
+              {order.sketchDataUrl && (
+                <div className="sm:col-span-2 pt-2 border-t border-[#211D2B]/10">
+                  <dt className="text-[#6E687B] font-bold uppercase tracking-wider text-[11px] mb-2">
+                    Client's Hand-Drawn Dress Sketch
+                  </dt>
+                  <div className="h-48 w-full bg-[#161618] rounded-2xl overflow-hidden border border-white/20 p-2 flex items-center justify-center">
+                    <img
+                      src={order.sketchDataUrl}
+                      alt="Hand drawn dress sketch"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Attached Inspo Pictures */}
+              {order.customPictures && order.customPictures.length > 0 && (
+                <div className="sm:col-span-2 pt-2 border-t border-[#211D2B]/10">
+                  <dt className="text-[#6E687B] font-bold uppercase tracking-wider text-[11px] mb-2">
+                    Client Custom Inspo Moodboard ({order.customPictures.length} Photos)
+                  </dt>
+                  <div className="grid grid-cols-3 gap-2">
+                    {order.customPictures.map((pic) => (
+                      <div key={pic.id} className="rounded-xl overflow-hidden border border-[#211D2B]/10 bg-black/5">
+                        <img src={pic.url} alt={pic.note || "Inspo"} className="h-24 w-full object-cover" />
+                        {pic.note && <p className="text-[10px] p-1 truncate text-[#6E687B]">{pic.note}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </dl>
           </div>
         </div>

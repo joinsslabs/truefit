@@ -57,7 +57,7 @@ export const FitStudioView: React.FC<FitStudioViewProps> = ({
     profiles.find((p) => p.id === activeProfileId) || profiles[0];
 
   const [unit, setUnit] = useState<"cm" | "in">("cm");
-  const [garmentStyle, setGarmentStyle] = useState<string>("Ankara / Couture");
+  const [garmentStyle, setGarmentStyle] = useState<string>("Bespoke Prom Gown");
   const [captureDelay, setCaptureDelay] = useState<5 | 8 | 12>(
     DEFAULT_CAPTURE_SECONDS
   );
@@ -477,17 +477,17 @@ export const FitStudioView: React.FC<FitStudioViewProps> = ({
                 onChange={(e) => setGarmentStyle(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white focus:outline-none focus:border-[#EAE3FF]"
               >
-                <option value="Ankara / Couture" className="text-[#211D2B]">
-                  Ankara / Couture
+                <option value="Bespoke Prom Gown" className="text-[#211D2B]">
+                  Bespoke Prom Gown
                 </option>
-                <option value="Modern Agbada" className="text-[#211D2B]">
-                  Modern Agbada
+                <option value="Mermaid / Corset Gown" className="text-[#211D2B]">
+                  Mermaid / Corset Gown
                 </option>
-                <option value="Classic Suit" className="text-[#211D2B]">
-                  Classic Suit
+                <option value="Red Carpet Gala Dress" className="text-[#211D2B]">
+                  Red Carpet Gala Dress
                 </option>
-                <option value="Casual Co-ord" className="text-[#211D2B]">
-                  Casual Co-ord
+                <option value="Pageant / Bridal Gown" className="text-[#211D2B]">
+                  Pageant / Bridal Gown
                 </option>
               </select>
             </div>

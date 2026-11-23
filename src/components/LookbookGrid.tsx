@@ -25,7 +25,7 @@ export const LookbookGrid: React.FC<LookbookGridProps> = ({
           No looks match this category
         </h3>
         <p className="text-sm text-[#6E687B] mt-1">
-          Select &ldquo;For You&rdquo; to browse the full TrueFit AI lookbook.
+          Select &ldquo;For You&rdquo; to browse the full Luzige Fit lookbook.
         </p>
       </div>
     );

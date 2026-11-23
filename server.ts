@@ -77,7 +77,7 @@ async function startServer() {
       const ai = getGeminiClient();
 
       const promptLines = [
-        "You are an expert bespoke master tailor and AI body-measurement vision specialist for TrueFit AI.",
+        "You are an expert bespoke master tailor and AI body-measurement vision specialist for Luzige Fit.",
         "Analyze the client's front photo (and optional side profile photo) along with calibration inputs to extract detailed anatomical garment proportions and measurements in centimeters (cm).",
         `Calibration Height: ${heightCm ?? 172} cm (use this as the vertical scale anchor when estimating lengths and circumferences).`,
         weightKg
@@ -293,7 +293,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`TrueFit AI server running on http://localhost:${PORT}`);
+    console.log(`Luzige Fit server running on http://localhost:${PORT}`);
   });
 }
 
