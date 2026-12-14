@@ -1,14 +1,16 @@
-// TrueFit Studio data types and studio catalog (ported from src/types.ts and src/data/catalog.ts).
+// Luzige Fit data types, US Prom & Gala couture catalog, AI Studio Gallery, and Sketchpad models.
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Offset;
 
-enum OutfitCategory { ankara, traditional, casual, formal }
+enum OutfitCategory { prom, evening, bridal, pageant, cocktail }
 
 const categoryLabel = {
-  OutfitCategory.ankara: 'Ankara',
-  OutfitCategory.traditional: 'Traditional',
-  OutfitCategory.casual: 'Casual',
-  OutfitCategory.formal: 'Formal',
+  OutfitCategory.prom: 'Prom',
+  OutfitCategory.evening: 'Evening',
+  OutfitCategory.bridal: 'Bridal',
+  OutfitCategory.pageant: 'Pageant',
+  OutfitCategory.cocktail: 'Cocktail',
 };
 
 class Outfit {
@@ -16,17 +18,38 @@ class Outfit {
   final OutfitCategory category;
   final int priceNaira, minDays, tint;
   final double aspect; // width / height
-  const Outfit({required this.id, required this.name, required this.category, required this.priceNaira, required this.priceLabel,
-      required this.image, required this.tint, required this.aspect, required this.fabric, required this.leadTime, required this.minDays,
-      required this.description});
+  const Outfit({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.priceNaira,
+    required this.priceLabel,
+    required this.image,
+    required this.tint,
+    required this.aspect,
+    required this.fabric,
+    required this.leadTime,
+    required this.minDays,
+    required this.description,
+  });
 }
 
 class Atelier {
   final String id, name, location, specialty, turnaround, bio, startingPrice;
   final double rating;
   final int completedCount, tint;
-  const Atelier({required this.id, required this.name, required this.location, required this.specialty, required this.rating,
-      required this.completedCount, required this.turnaround, required this.tint, required this.bio, required this.startingPrice});
+  const Atelier({
+    required this.id,
+    required this.name,
+    required this.location,
+    required this.specialty,
+    required this.rating,
+    required this.completedCount,
+    required this.turnaround,
+    required this.tint,
+    required this.bio,
+    required this.startingPrice,
+  });
 }
 
 const measurementKeys = ['Chest', 'Waist', 'Hip', 'Shoulder', 'Sleeve', 'Inseam'];
@@ -47,17 +70,29 @@ const measurementBounds = {
   'Inseam': Bound(62, 96, 'Inner thigh to ankle'),
 };
 
-Measurements defaultMeasurements() => {'Chest': 96, 'Waist': 82, 'Hip': 100, 'Shoulder': 42, 'Sleeve': 60, 'Inseam': 78};
+Measurements defaultMeasurements() => {'Chest': 91, 'Waist': 71, 'Hip': 97, 'Shoulder': 40, 'Sleeve': 58, 'Inseam': 79};
 
 Measurements _measures(dynamic j) => {for (final k in measurementKeys) k: ((j?[k] ?? defaultMeasurements()[k]) as num).toDouble()};
 
 class ExtractedDetails {
   final String bodyBuild, shoulderProfile, torsoProportion, postureNote, recommendedBaseSize, lightingAndFraming;
   ExtractedDetails(this.bodyBuild, this.shoulderProfile, this.torsoProportion, this.postureNote, this.recommendedBaseSize, this.lightingAndFraming);
-  factory ExtractedDetails.fromJson(Map j) => ExtractedDetails('${j['bodyBuild'] ?? ''}', '${j['shoulderProfile'] ?? ''}',
-      '${j['torsoProportion'] ?? ''}', '${j['postureNote'] ?? ''}', '${j['recommendedBaseSize'] ?? ''}', '${j['lightingAndFraming'] ?? ''}');
-  Map<String, dynamic> toJson() => {'bodyBuild': bodyBuild, 'shoulderProfile': shoulderProfile, 'torsoProportion': torsoProportion,
-        'postureNote': postureNote, 'recommendedBaseSize': recommendedBaseSize, 'lightingAndFraming': lightingAndFraming};
+  factory ExtractedDetails.fromJson(Map j) => ExtractedDetails(
+        '${j['bodyBuild'] ?? ''}',
+        '${j['shoulderProfile'] ?? ''}',
+        '${j['torsoProportion'] ?? ''}',
+        '${j['postureNote'] ?? ''}',
+        '${j['recommendedBaseSize'] ?? ''}',
+        '${j['lightingAndFraming'] ?? ''}',
+      );
+  Map<String, dynamic> toJson() => {
+        'bodyBuild': bodyBuild,
+        'shoulderProfile': shoulderProfile,
+        'torsoProportion': torsoProportion,
+        'postureNote': postureNote,
+        'recommendedBaseSize': recommendedBaseSize,
+        'lightingAndFraming': lightingAndFraming,
+      };
 }
 
 class FitAnalysis {
@@ -66,10 +101,20 @@ class FitAnalysis {
   final String silhouetteNote, easeRecommendation;
   final List<String> tailorNotes;
   FitAnalysis(this.measurements, this.details, this.silhouetteNote, this.easeRecommendation, this.tailorNotes);
-  factory FitAnalysis.fromJson(Map j) => FitAnalysis(_measures(j['measurements']), ExtractedDetails.fromJson(j['extractedDetails'] ?? {}),
-      '${j['silhouetteNote'] ?? ''}', '${j['easeRecommendation'] ?? ''}', [for (final n in (j['tailorNotes'] as List? ?? [])) '$n']);
-  Map<String, dynamic> toJson() => {'measurements': measurements, 'extractedDetails': details.toJson(), 'silhouetteNote': silhouetteNote,
-        'easeRecommendation': easeRecommendation, 'tailorNotes': tailorNotes};
+  factory FitAnalysis.fromJson(Map j) => FitAnalysis(
+        _measures(j['measurements']),
+        ExtractedDetails.fromJson(j['extractedDetails'] ?? {}),
+        '${j['silhouetteNote'] ?? ''}',
+        '${j['easeRecommendation'] ?? ''}',
+        [for (final n in (j['tailorNotes'] as List? ?? [])) '$n'],
+      );
+  Map<String, dynamic> toJson() => {
+        'measurements': measurements,
+        'extractedDetails': details.toJson(),
+        'silhouetteNote': silhouetteNote,
+        'easeRecommendation': easeRecommendation,
+        'tailorNotes': tailorNotes,
+      };
 }
 
 class FitProfile {
@@ -78,32 +123,211 @@ class FitProfile {
   double heightCm;
   Measurements measurements;
   FitAnalysis? analysis;
-  FitProfile({required this.id, required this.label, this.heightCm = 170, this.fitPreference = 'Tailored', Measurements? measurements,
-      this.analysis, this.updatedAt = 'New profile'})
-      : measurements = measurements ?? defaultMeasurements();
-  factory FitProfile.fromJson(Map j) => FitProfile(id: j['id'], label: j['label'], heightCm: (j['heightCm'] as num).toDouble(),
-      fitPreference: j['fitPreference'], measurements: _measures(j['measurements']),
-      analysis: j['analysis'] == null ? null : FitAnalysis.fromJson(j['analysis']), updatedAt: j['updatedAt'] ?? '');
-  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'heightCm': heightCm, 'fitPreference': fitPreference,
-        'measurements': measurements, 'analysis': analysis?.toJson(), 'updatedAt': updatedAt};
+  FitProfile({
+    required this.id,
+    required this.label,
+    this.heightCm = 170,
+    this.fitPreference = 'Tailored',
+    Measurements? measurements,
+    this.analysis,
+    this.updatedAt = 'New profile',
+  }) : measurements = measurements ?? defaultMeasurements();
+  factory FitProfile.fromJson(Map j) => FitProfile(
+        id: j['id'],
+        label: j['label'],
+        heightCm: (j['heightCm'] as num).toDouble(),
+        fitPreference: j['fitPreference'],
+        measurements: _measures(j['measurements']),
+        analysis: j['analysis'] == null ? null : FitAnalysis.fromJson(j['analysis']),
+        updatedAt: j['updatedAt'] ?? '',
+      );
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'heightCm': heightCm,
+        'fitPreference': fitPreference,
+        'measurements': measurements,
+        'analysis': analysis?.toJson(),
+        'updatedAt': updatedAt,
+      };
 }
 
 class StyleAnalysis {
   final String garmentTitle, categoryGuess, suggestedFabric, estimatedYards, estimatedLeadTime;
   final List<String> constructionDetails;
   StyleAnalysis(this.garmentTitle, this.categoryGuess, this.suggestedFabric, this.estimatedYards, this.constructionDetails, this.estimatedLeadTime);
-  factory StyleAnalysis.fromJson(Map j) => StyleAnalysis('${j['garmentTitle'] ?? ''}', '${j['categoryGuess'] ?? ''}', '${j['suggestedFabric'] ?? ''}',
-      '${j['estimatedYards'] ?? ''}', [for (final d in (j['constructionDetails'] as List? ?? [])) '$d'], '${j['estimatedLeadTime'] ?? ''}');
-  Map<String, dynamic> toJson() => {'garmentTitle': garmentTitle, 'categoryGuess': categoryGuess, 'suggestedFabric': suggestedFabric,
-        'estimatedYards': estimatedYards, 'constructionDetails': constructionDetails, 'estimatedLeadTime': estimatedLeadTime};
+  factory StyleAnalysis.fromJson(Map j) => StyleAnalysis(
+        '${j['garmentTitle'] ?? ''}',
+        '${j['categoryGuess'] ?? ''}',
+        '${j['suggestedFabric'] ?? ''}',
+        '${j['estimatedYards'] ?? ''}',
+        [for (final d in (j['constructionDetails'] as List? ?? [])) '$d'],
+        '${j['estimatedLeadTime'] ?? ''}',
+      );
+  Map<String, dynamic> toJson() => {
+        'garmentTitle': garmentTitle,
+        'categoryGuess': categoryGuess,
+        'suggestedFabric': suggestedFabric,
+        'estimatedYards': estimatedYards,
+        'constructionDetails': constructionDetails,
+        'estimatedLeadTime': estimatedLeadTime,
+      };
 }
+
+// ---- AI Studio Gallery & Sketchpad Models ----
+
+class GalleryItem {
+  final String id, prompt, timestamp;
+  final String? imageAsset, imageUrl;
+  int likes;
+  bool saved;
+  GalleryItem({
+    required this.id,
+    required this.prompt,
+    required this.timestamp,
+    this.imageAsset,
+    this.imageUrl,
+    this.likes = 1,
+    this.saved = false,
+  });
+  factory GalleryItem.fromJson(Map j) => GalleryItem(
+        id: '${j['id']}',
+        prompt: '${j['prompt']}',
+        timestamp: '${j['timestamp'] ?? 'AI Studio Render'}',
+        imageAsset: j['imageAsset'] as String?,
+        imageUrl: j['imageUrl'] as String?,
+        likes: (j['likes'] as num?)?.toInt() ?? 1,
+        saved: j['saved'] == true,
+      );
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'prompt': prompt,
+        'timestamp': timestamp,
+        'imageAsset': imageAsset,
+        'imageUrl': imageUrl,
+        'likes': likes,
+        'saved': saved,
+      };
+}
+
+class PreselectedGalleryDesign {
+  final String prompt;
+  final String? imageAsset;
+  final String? imageUrl;
+  const PreselectedGalleryDesign({required this.prompt, this.imageAsset, this.imageUrl});
+}
+
+class SketchStroke {
+  final List<Offset> points;
+  final int colorValue;
+  final double width;
+  final bool isEraser;
+  const SketchStroke({required this.points, required this.colorValue, required this.width, this.isEraser = false});
+  factory SketchStroke.fromJson(Map j) => SketchStroke(
+        points: [
+          for (final pt in (j['points'] as List? ?? []))
+            Offset(((pt as List)[0] as num).toDouble(), (pt[1] as num).toDouble()),
+        ],
+        colorValue: (j['colorValue'] as num?)?.toInt() ?? 0xFFC1A765,
+        width: (j['width'] as num?)?.toDouble() ?? 4.0,
+        isEraser: j['isEraser'] == true,
+      );
+  Map<String, dynamic> toJson() => {
+        'points': [for (final p in points) [double.parse(p.dx.toStringAsFixed(1)), double.parse(p.dy.toStringAsFixed(1))]],
+        'colorValue': colorValue,
+        'width': width,
+        'isEraser': isEraser,
+      };
+}
+
+class MoodboardPhoto {
+  final String id;
+  final Uint8List bytes;
+  String caption;
+  MoodboardPhoto({required this.id, required this.bytes, this.caption = ''});
+  factory MoodboardPhoto.fromJson(Map j) => MoodboardPhoto(
+        id: '${j['id']}',
+        bytes: base64Decode('${j['bytes']}'),
+        caption: '${j['caption'] ?? ''}',
+      );
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'bytes': base64Encode(bytes),
+        'caption': caption,
+      };
+}
+
+class DesignPreferences {
+  List<String> likes;
+  List<String> dislikes;
+  String notes;
+  String mannequinGuide; // 'gown' | 'mermaid' | 'blank'
+  List<SketchStroke> strokes;
+  List<MoodboardPhoto> moodboard;
+
+  DesignPreferences({
+    List<String>? likes,
+    List<String>? dislikes,
+    this.notes = '',
+    this.mannequinGuide = 'gown',
+    List<SketchStroke>? strokes,
+    List<MoodboardPhoto>? moodboard,
+  })  : likes = likes ?? [],
+        dislikes = dislikes ?? [],
+        strokes = strokes ?? [],
+        moodboard = moodboard ?? [];
+
+  bool get hasAny =>
+      strokes.isNotEmpty || likes.isNotEmpty || dislikes.isNotEmpty || notes.trim().isNotEmpty || moodboard.isNotEmpty;
+
+  String buildSummary() {
+    final parts = <String>[];
+    if (strokes.isNotEmpty) {
+      parts.add('Sketchpad: ${strokes.length} stroke(s) on $mannequinGuide mannequin');
+    }
+    if (likes.isNotEmpty) {
+      parts.add('I love: ${likes.join(', ')}');
+    }
+    if (dislikes.isNotEmpty) {
+      parts.add('Please avoid: ${dislikes.join(', ')}');
+    }
+    if (notes.trim().isNotEmpty) {
+      parts.add('Style notes: ${notes.trim()}');
+    }
+    if (moodboard.isNotEmpty) {
+      final caps = moodboard.map((m) => m.caption.trim()).where((c) => c.isNotEmpty).toList();
+      parts.add('Moodboard: ${moodboard.length} photo(s)${caps.isEmpty ? '' : ' (${caps.join('; ')})'}');
+    }
+    return parts.join(' · ');
+  }
+
+  factory DesignPreferences.fromJson(Map j) => DesignPreferences(
+        likes: [for (final x in (j['likes'] as List? ?? [])) '$x'],
+        dislikes: [for (final x in (j['dislikes'] as List? ?? [])) '$x'],
+        notes: '${j['notes'] ?? ''}',
+        mannequinGuide: '${j['mannequinGuide'] ?? 'gown'}',
+        strokes: [for (final s in (j['strokes'] as List? ?? [])) SketchStroke.fromJson(s as Map)],
+        moodboard: [for (final m in (j['moodboard'] as List? ?? [])) MoodboardPhoto.fromJson(m as Map)],
+      );
+
+  Map<String, dynamic> toJson() => {
+        'likes': likes,
+        'dislikes': dislikes,
+        'notes': notes,
+        'mannequinGuide': mannequinGuide,
+        'strokes': [for (final s in strokes) s.toJson()],
+        'moodboard': [for (final m in moodboard) m.toJson()],
+      };
+}
+
+// ---- Orders ----
 
 const orderStages = ['Design selected', 'Tailor confirmed', 'In production', 'Ready for delivery'];
 const orderStageInfo = {
-  'Design selected': 'Your style and measurements are received.',
-  'Tailor confirmed': 'The studio confirms fabric availability and cut schedule.',
-  'In production': 'Your garment is being cut and sewn.',
-  'Ready for delivery': 'Your custom outfit is finished and ready for pickup or dispatch.',
+  'Design selected': 'Your custom dress sketch, photos, and measurements are logged.',
+  'Tailor confirmed': 'Luzige Couture master tailor confirms fabric cut schedule and event timeline.',
+  'In production': 'Your bespoke gown is hand-beaded, cut, and assembled.',
+  'Ready for delivery': 'Your couture gown completed final quality check and is ready for dispatch.',
 };
 const paymentOptions = ['Deposit pending', '50% deposit paid', 'Paid in full'];
 
@@ -116,13 +340,22 @@ class OrderMessage {
   Map<String, dynamic> toJson() => {'id': id, 'sender': sender, 'text': text, 'timestamp': timestamp, 'image': image == null ? null : base64Encode(image!)};
 }
 
-/// An order's picture: a lookbook asset, or a photo the client uploaded.
+/// An order's picture: a lookbook asset, an uploaded photo, or a generated gallery URL.
 class OrderImage {
   final String? asset;
   final Uint8List? bytes;
-  const OrderImage({this.asset, this.bytes});
-  Map<String, dynamic> toJson() => {'asset': asset, 'bytes': bytes == null ? null : base64Encode(bytes!)};
-  factory OrderImage.fromJson(Map j) => OrderImage(asset: j['asset'], bytes: j['bytes'] == null ? null : base64Decode(j['bytes']));
+  final String? url;
+  const OrderImage({this.asset, this.bytes, this.url});
+  Map<String, dynamic> toJson() => {
+        'asset': asset,
+        'bytes': bytes == null ? null : base64Encode(bytes!),
+        'url': url,
+      };
+  factory OrderImage.fromJson(Map j) => OrderImage(
+        asset: j['asset'],
+        bytes: j['bytes'] == null ? null : base64Decode(j['bytes']),
+        url: j['url'],
+      );
 }
 
 class TailoringOrder {
@@ -130,29 +363,86 @@ class TailoringOrder {
   final OrderImage image;
   final bool isCustomInspiration, isRushOrder;
   final StyleAnalysis? styleAnalysis;
-  final String? eventDate, appointmentSlot, tailorGuidance;
+  final String? eventDate, appointmentSlot, tailorGuidance, designSummary;
   final Measurements measurements;
+  final List<MoodboardPhoto> moodboard;
   String stage, paymentStatus;
   final List<OrderMessage> messages;
-  TailoringOrder({required this.id, required this.outfitName, required this.image, required this.isCustomInspiration, this.styleAnalysis,
-      required this.atelierName, required this.atelierLocation, required this.priceLabel, required this.stage, required this.paymentStatus,
-      required this.createdAt, this.eventDate, required this.isRushOrder, this.appointmentSlot, required this.fabricChoice,
-      required this.fabricNote, required this.fitProfileLabel, required this.measurements, this.tailorGuidance, List<OrderMessage>? messages})
-      : messages = messages ?? [];
+
+  TailoringOrder({
+    required this.id,
+    required this.outfitName,
+    required this.image,
+    required this.isCustomInspiration,
+    this.styleAnalysis,
+    required this.atelierName,
+    required this.atelierLocation,
+    required this.priceLabel,
+    required this.stage,
+    required this.paymentStatus,
+    required this.createdAt,
+    this.eventDate,
+    required this.isRushOrder,
+    this.appointmentSlot,
+    required this.fabricChoice,
+    required this.fabricNote,
+    required this.fitProfileLabel,
+    required this.measurements,
+    this.tailorGuidance,
+    this.designSummary,
+    List<MoodboardPhoto>? moodboard,
+    List<OrderMessage>? messages,
+  })  : moodboard = moodboard ?? [],
+        messages = messages ?? [];
+
   factory TailoringOrder.fromJson(Map j) => TailoringOrder(
-        id: j['id'], outfitName: j['outfitName'], image: OrderImage.fromJson(j['image']), isCustomInspiration: j['isCustomInspiration'] ?? false,
-        styleAnalysis: j['styleAnalysis'] == null ? null : StyleAnalysis.fromJson(j['styleAnalysis']), atelierName: j['atelierName'],
-        atelierLocation: j['atelierLocation'], priceLabel: j['priceLabel'], stage: j['stage'], paymentStatus: j['paymentStatus'],
-        createdAt: j['createdAt'], eventDate: j['eventDate'], isRushOrder: j['isRushOrder'] ?? false, appointmentSlot: j['appointmentSlot'],
-        fabricChoice: j['fabricChoice'], fabricNote: j['fabricNote'], fitProfileLabel: j['fitProfileLabel'], measurements: _measures(j['measurements']),
-        tailorGuidance: j['tailorGuidance'], messages: [for (final m in (j['messages'] as List? ?? [])) OrderMessage.fromJson(m)],
+        id: j['id'],
+        outfitName: j['outfitName'],
+        image: OrderImage.fromJson(j['image']),
+        isCustomInspiration: j['isCustomInspiration'] ?? false,
+        styleAnalysis: j['styleAnalysis'] == null ? null : StyleAnalysis.fromJson(j['styleAnalysis']),
+        atelierName: j['atelierName'],
+        atelierLocation: j['atelierLocation'],
+        priceLabel: j['priceLabel'],
+        stage: j['stage'],
+        paymentStatus: j['paymentStatus'],
+        createdAt: j['createdAt'],
+        eventDate: j['eventDate'],
+        isRushOrder: j['isRushOrder'] ?? false,
+        appointmentSlot: j['appointmentSlot'],
+        fabricChoice: j['fabricChoice'],
+        fabricNote: j['fabricNote'],
+        fitProfileLabel: j['fitProfileLabel'],
+        measurements: _measures(j['measurements']),
+        tailorGuidance: j['tailorGuidance'],
+        designSummary: j['designSummary'],
+        moodboard: [for (final m in (j['moodboard'] as List? ?? [])) MoodboardPhoto.fromJson(m as Map)],
+        messages: [for (final m in (j['messages'] as List? ?? [])) OrderMessage.fromJson(m)],
       );
+
   Map<String, dynamic> toJson() => {
-        'id': id, 'outfitName': outfitName, 'image': image.toJson(), 'isCustomInspiration': isCustomInspiration,
-        'styleAnalysis': styleAnalysis?.toJson(), 'atelierName': atelierName, 'atelierLocation': atelierLocation, 'priceLabel': priceLabel,
-        'stage': stage, 'paymentStatus': paymentStatus, 'createdAt': createdAt, 'eventDate': eventDate, 'isRushOrder': isRushOrder,
-        'appointmentSlot': appointmentSlot, 'fabricChoice': fabricChoice, 'fabricNote': fabricNote, 'fitProfileLabel': fitProfileLabel,
-        'measurements': measurements, 'tailorGuidance': tailorGuidance, 'messages': [for (final m in messages) m.toJson()],
+        'id': id,
+        'outfitName': outfitName,
+        'image': image.toJson(),
+        'isCustomInspiration': isCustomInspiration,
+        'styleAnalysis': styleAnalysis?.toJson(),
+        'atelierName': atelierName,
+        'atelierLocation': atelierLocation,
+        'priceLabel': priceLabel,
+        'stage': stage,
+        'paymentStatus': paymentStatus,
+        'createdAt': createdAt,
+        'eventDate': eventDate,
+        'isRushOrder': isRushOrder,
+        'appointmentSlot': appointmentSlot,
+        'fabricChoice': fabricChoice,
+        'fabricNote': fabricNote,
+        'fitProfileLabel': fitProfileLabel,
+        'measurements': measurements,
+        'tailorGuidance': tailorGuidance,
+        'designSummary': designSummary,
+        'moodboard': [for (final m in moodboard) m.toJson()],
+        'messages': [for (final m in messages) m.toJson()],
       };
 }
 
@@ -164,53 +454,172 @@ class UserAccount {
   Map<String, dynamic> toJson() => {'name': name, 'email': email, 'isGuest': isGuest};
 }
 
-// ---- Catalog ----
+// ---- Luzige Couture US Prom & Gala Catalog ----
 
-const heroImage = 'assets/images/hero_atelier_studio.jpg';
+const heroImage = 'assets/images/luzige_hero.jpg';
+const luzigeLogoGold = 'assets/images/luzige_logo_gold.png';
+const luzigeCrest = 'assets/images/luzige_crest.png';
 
 const houseAtelier = Atelier(
-  id: 'luzige-couture', name: 'Luzige Couture', location: 'New York & Abuja · Shipping Nationwide across US',
-  specialty: 'Bespoke US Prom Gowns, Pageant, Bridal & Gala Haute Couture', rating: 4.98, completedCount: 620, turnaround: '3–4 weeks (Rush available)',
-  tint: 0xFFFBF7EE, startingPrice: 'From \$450',
+  id: 'luzige-couture',
+  name: 'Luzige Couture',
+  location: 'New York & Abuja · Shipping Nationwide Across the US',
+  specialty: 'Bespoke US Prom Gowns, Pageant, Bridal & Gala Haute Couture',
+  rating: 4.98,
+  completedCount: 620,
+  turnaround: '3–4 weeks (Rush 14 days available)',
+  tint: 0xFFFBF7EE,
+  startingPrice: 'From \$450',
   bio: 'Luxury couture fashion house specializing in showstopping custom Prom gowns, sculpted corset mermaid silhouettes, floor-sweeping gala dresses, and red carpet bespoke creations.',
 );
 
 const studioFabrics = [
-  'Use lookbook house fabric', '100% Dutch Wax Cotton (Ankara)', 'Cashmere-Blend Guinea Brocade', 'Breathable Belgian Linen',
-  'Silk Crepe with Hand-Beading', 'Super 120s Charcoal Merino Wool', 'Client supplying own fabric',
+  'Use Lookbook House Couture Fabric',
+  'Heavy Stretch Mikado Silk',
+  'Lustrous Silk Charmeuse & Chiffon',
+  'Sparkly Beaded French Lace & Tulle',
+  'Liquid Velvet with Stretch',
+  'Illusion Mesh with Swarovski Elements',
+  'Client Providing Custom Fabric',
 ];
 
 const fittingSlots = [
-  'No appointment needed (measurements already scanned)', 'Studio Fitting · Tomorrow 11:00 AM', 'Studio Fitting · Tomorrow 3:00 PM',
-  'Studio Fitting · This Friday 11:00 AM', 'Virtual Video Check-In · Saturday 1:00 PM',
+  'No appointment needed (measurements already scanned)',
+  'Virtual Prom Consultation · Tomorrow 4:00 PM EST',
+  'Virtual Prom Consultation · Saturday 1:00 PM EST',
+  'Private Studio Fitting · New York / Abuja',
+  'Rush Prom Fitting Consultation (Priority)',
 ];
 
 const outfits = [
-  Outfit(id: 'ankara-elegance', name: 'Ankara Elegance', category: OutfitCategory.ankara, priceNaira: 25000, priceLabel: 'From ₦25,000',
-      image: 'assets/images/outfit_ankara_elegance.jpg', tint: 0xFFFFE4EF, aspect: 3 / 4, fabric: '100% Dutch Wax Cotton', leadTime: '7–10 days', minDays: 7,
-      description: 'Structured square-neckline midi dress with sculpted volume sleeves and tailored waist darting cut to your exact bodice proportions.'),
-  Outfit(id: 'modern-agbada', name: 'Modern Agbada', category: OutfitCategory.traditional, priceNaira: 45000, priceLabel: 'From ₦45,000',
-      image: 'assets/images/outfit_modern_agbada.jpg', tint: 0xFFEAE3FF, aspect: 4 / 5, fabric: 'Midweight Cashmere-Blend Guinea Brocade', leadTime: '10–14 days', minDays: 10,
-      description: 'Architectural three-piece Agbada with tonal geometric neckline embroidery and crisp shoulder drape balanced to your frame height.'),
-  Outfit(id: 'minimalist-chic', name: 'Minimalist Chic', category: OutfitCategory.casual, priceNaira: 18000, priceLabel: 'From ₦18,000',
-      image: 'assets/images/outfit_minimalist_chic.jpg', tint: 0xFFFFE9D9, aspect: 4 / 5, fabric: 'Breathable Belgian Linen', leadTime: '5–7 days', minDays: 5,
-      description: 'Relaxed single-breasted linen blazer and high-waisted wide-leg trousers engineered for effortless daylight tailoring.'),
-  Outfit(id: 'classic-suit', name: 'Classic Suit', category: OutfitCategory.formal, priceNaira: 55000, priceLabel: 'From ₦55,000',
-      image: 'assets/images/outfit_classic_suit.jpg', tint: 0xFFE5ECF6, aspect: 3 / 4, fabric: 'Super 120s Charcoal Merino Wool', leadTime: '14–18 days', minDays: 14,
-      description: 'Full-canvas two-piece suit with clean peak lapels, natural roped shoulders, and trousers hemmed to your exact inseam.'),
-  Outfit(id: 'elegant-boubou', name: 'Elegant Boubou', category: OutfitCategory.traditional, priceNaira: 35000, priceLabel: 'From ₦35,000',
-      image: 'assets/images/outfit_elegant_boubou.jpg', tint: 0xFFFFF1D6, aspect: 3 / 4, fabric: 'Silk Crepe with Hand-Beaded Trim', leadTime: '8–12 days', minDays: 8,
-      description: 'Fluid full-length Boubou kaftan featuring artisanal beadwork along the keyhole collar and proportioned sleeve drop.'),
-  Outfit(id: 'weekend-fit', name: 'Weekend Fit', category: OutfitCategory.casual, priceNaira: 20000, priceLabel: 'From ₦20,000',
-      image: 'assets/images/outfit_weekend_fit.jpg', tint: 0xFFFFE4EF, aspect: 4 / 5, fabric: 'Slub Textured Cotton & Twill', leadTime: '5–8 days', minDays: 5,
-      description: 'Open camp-collar textured shirt paired with double-pleated tapered trousers designed for clean everyday movement.'),
+  Outfit(
+    id: 'prom-royal-champagne',
+    name: 'Luzige Royal Prom Gown',
+    category: OutfitCategory.prom,
+    priceNaira: 650,
+    priceLabel: 'From \$650',
+    image: 'assets/images/prom_royal_champagne.jpg',
+    tint: 0xFFFBF7EE,
+    aspect: 3 / 4,
+    fabric: 'Crystal-Embellished Tulle & Satin',
+    leadTime: '3–4 weeks',
+    minDays: 21,
+    description:
+        'A showstopping US Prom favorite: sculpted corseted bodice with shimmering crystal beadwork, thigh-high slit, and dramatic floor-sweeping train tailored to your exact height.',
+  ),
+  Outfit(
+    id: 'sparkly-organza-trumpet',
+    name: 'Asymmetrical Sparkly Organza Gown',
+    category: OutfitCategory.evening,
+    priceNaira: 580,
+    priceLabel: 'From \$580',
+    image: 'assets/images/sparkly_organza_trumpet.webp',
+    tint: 0xFFFAF8FC,
+    aspect: 3 / 4,
+    fabric: 'Sparkly Sleeveless Organza & Charmeuse',
+    leadTime: '2–3 weeks',
+    minDays: 14,
+    description:
+        'Modern asymmetrical trumpet gown featuring glistening organza fabric that captures every studio light, engineered for red carpets, galas, and prom royalty.',
+  ),
+  Outfit(
+    id: 'mikado-gala-mauve',
+    name: 'Emerald & Mauve Stretch Mikado Gown',
+    category: OutfitCategory.evening,
+    priceNaira: 520,
+    priceLabel: 'From \$520',
+    image: 'assets/images/mikado_gala_mauve.webp',
+    tint: 0xFFF6F3F9,
+    aspect: 3 / 4,
+    fabric: 'Premium Stretch Mikado Silk',
+    leadTime: '2–3 weeks',
+    minDays: 14,
+    description:
+        'Timeless luxury silhouette featuring a sculpted neckline, tailored waist cinch, and fluid column skirt crafted in ultra-comfort Stretch Mikado.',
+  ),
+  Outfit(
+    id: 'pageant-queen-gold',
+    name: 'Luzige Gold Pageant & Gala Robe',
+    category: OutfitCategory.pageant,
+    priceNaira: 890,
+    priceLabel: 'From \$890',
+    image: 'assets/images/pageant_queen_gold.jpg',
+    tint: 0xFFFBF7EE,
+    aspect: 3 / 4,
+    fabric: 'Gold Thread Embroidery & Chiffon',
+    leadTime: '4 weeks',
+    minDays: 28,
+    description:
+        'High-impact pageant dress with intricate metallic gold embroidery, sculpted sweetheart bodice, and dramatic flowing cape sleeves.',
+  ),
+  Outfit(
+    id: 'couture-bridal-reception',
+    name: 'Haute Couture Bridal & Reception Gown',
+    category: OutfitCategory.bridal,
+    priceNaira: 1200,
+    priceLabel: 'From \$1,200',
+    image: 'assets/images/couture_bridal.png',
+    tint: 0xFFFAF9F5,
+    aspect: 3 / 4,
+    fabric: 'Silk Crepe & Hand-Beaded French Pearls',
+    leadTime: '4–6 weeks',
+    minDays: 30,
+    description:
+        'Exclusive bespoke bridal gown featuring cathedral train options, hand-stitched pearl appliques, and a corset bodice calibrated to your exact posture.',
+  ),
+  Outfit(
+    id: 'cocktail-luxe',
+    name: 'Sculpted Hourglass Cocktail Dress',
+    category: OutfitCategory.cocktail,
+    priceNaira: 390,
+    priceLabel: 'From \$390',
+    image: 'assets/images/cocktail_luxe.jpg',
+    tint: 0xFFFDF5F7,
+    aspect: 3 / 4,
+    fabric: 'Double-Weave Crepe',
+    leadTime: '10–14 days',
+    minDays: 10,
+    description:
+        'Chic, modern midi cocktail silhouette perfect for prom after-parties, semi-formals, and milestone celebrations.',
+  ),
 ];
+
+List<GalleryItem> featuredGalleryItems() => [
+      GalleryItem(
+        id: 'gal-1',
+        prompt: 'Emerald & Mauve Long Stretch Mikado Gala Dress with structured drape',
+        imageAsset: 'assets/images/mikado_gala_mauve.webp',
+        timestamp: 'Luzige Couture 2026 Collection',
+        likes: 42,
+      ),
+      GalleryItem(
+        id: 'gal-2',
+        prompt: 'Asymmetrical Trumpet Sparkly Sleeveless Organza Evening Dress with starry shimmer',
+        imageAsset: 'assets/images/sparkly_organza_trumpet.webp',
+        timestamp: 'Spring Gala Collection',
+        likes: 68,
+      ),
+      GalleryItem(
+        id: 'gal-3',
+        prompt: 'Luzige Royal Prom Couture: High-slit crystal corset gown in opulent champagne',
+        imageAsset: 'assets/images/prom_royal_champagne.jpg',
+        timestamp: 'Bespoke US Prom 2026',
+        likes: 95,
+      ),
+      GalleryItem(
+        id: 'gal-4',
+        prompt: 'Pageant & Red Carpet Gold Embroidered Gown with sweeping cape',
+        imageAsset: 'assets/images/pageant_queen_gold.jpg',
+        timestamp: 'Pageant Edition',
+        likes: 114,
+      ),
+    ];
 
 Outfit outfitById(String id) => outfits.firstWhere((o) => o.id == id, orElse: () => outfits.first);
 
 const howItWorks = [
-  ('01', 'Choose or upload a look', 'Pick from the studio lookbook or upload your own inspiration photo.'),
+  ('01', 'Dream or sketch your look', 'Pick a US Prom gown, sketch on our canvas, or generate a look in AI Studio Gallery.'),
   ('02', 'Scan your fit profile', 'Capture front & optional side measurements in Fit Studio.'),
-  ('03', 'Select fabric & date', 'Choose fabric, schedule a fitting slot, and attach a fit profile.'),
-  ('04', 'Track WIP & delivery', 'Receive fitting photos, stage updates, and delivery notices.'),
+  ('03', 'Attach preferences & moodboard', 'Add your I-love / please-avoid tags, fabric choice, and inspiration photos.'),
+  ('04', 'Track tailoring & US delivery', 'Receive fitting photos, cut-sheets, stage updates, and tracked delivery.'),
 ];

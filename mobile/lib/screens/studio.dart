@@ -18,7 +18,7 @@ class StudioScreen extends StatefulWidget {
 
 class _StudioScreenState extends State<StudioScreen> {
   bool inches = false, analyzing = false, adding = false;
-  String garment = 'Ankara / Luzige couture';
+  String garment = 'US Prom & Gala Gown';
   int delay = 8;
   Uint8List? front, side;
   final newName = TextEditingController();
@@ -114,7 +114,7 @@ class _StudioScreenState extends State<StudioScreen> {
     final a = p.analysis;
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader('Fit Studio', 'Measurement profiles for you, your family or a group.',
-          image: 'assets/images/outfit_modern_agbada.jpg', icon: Icons.straighten, eyebrow: 'AI measurements', tint: const Color(0xFFEAE3FF),
+          image: 'assets/images/mikado_gala_mauve.webp', icon: Icons.straighten, eyebrow: 'AI measurements', tint: const Color(0xFFEAE3FF),
           trailing: bannerChip(Icons.person_outline, '${s.profiles.length} ${s.profiles.length == 1 ? 'profile' : 'profiles'}')),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: SegmentedButton<bool>(
         segments: const [ButtonSegment(value: false, label: Text('Centimeters (cm)')), ButtonSegment(value: true, label: Text('Inches (in)'))],
@@ -172,7 +172,7 @@ class _StudioScreenState extends State<StudioScreen> {
           const SizedBox(width: 10),
           Expanded(child: DropdownButtonFormField<String>(
             initialValue: garment, isExpanded: true, decoration: const InputDecoration(labelText: 'Outfit style', isDense: true),
-            items: [for (final g in const ['Ankara / Luzige couture', 'Modern Agbada', 'Classic Suit', 'Casual Co-ord']) DropdownMenuItem(value: g, child: Text(g, overflow: TextOverflow.ellipsis))],
+            items: [for (final g in const ['US Prom & Gala Gown', 'Corset Mermaid Dress', 'Pageant & Bridal Couture', 'Custom Tailored Tuxedo']) DropdownMenuItem(value: g, child: Text(g, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() => garment = v!),
           )),
         ]),

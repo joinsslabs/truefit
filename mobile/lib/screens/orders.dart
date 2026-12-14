@@ -13,7 +13,7 @@ class SavedScreen extends StatelessWidget {
     final saved = outfits.where((o) => s.favorites.contains(o.id)).toList();
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader('Saved Looks', 'Styles you love, ready to commission.',
-          image: 'assets/images/outfit_ankara_elegance.jpg', icon: Icons.favorite_border, eyebrow: 'Your lookbook', tint: const Color(0xFFFFE4EF),
+          image: 'assets/images/prom_royal_champagne.jpg', icon: Icons.favorite_border, eyebrow: 'Your lookbook', tint: const Color(0xFFFFE4EF),
           trailing: bannerChip(Icons.favorite, '${saved.length} saved')),
       if (saved.isEmpty)
         _empty(Icons.favorite_border, 'No saved looks yet', 'Explore the lookbook and tap the heart on any design you love.', 'Browse Lookbook', () => s.go(AppTab.home))
@@ -55,7 +55,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final s = AppScope.of(context);
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader('My Orders', 'Track each garment, fitting updates and cut-sheets.',
-          image: 'assets/images/outfit_classic_suit.jpg', icon: Icons.shopping_bag_outlined, eyebrow: 'Your commissions', tint: const Color(0xFFE0ECFF),
+          image: 'assets/images/sparkly_organza_trumpet.webp', icon: Icons.shopping_bag_outlined, eyebrow: 'Your commissions', tint: const Color(0xFFE0ECFF),
           trailing: bannerChip(Icons.receipt_long, '${s.orders.length} ${s.orders.length == 1 ? 'order' : 'orders'}')),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: Colors.white),
@@ -163,6 +163,8 @@ class ProfileScreen extends StatelessWidget {
     final u = s.user!;
     String n(int c, String one, String many) => '$c ${c == 1 ? one : many}';
     final rows = <(IconData, String, String, VoidCallback)>[
+      (Icons.auto_awesome_outlined, 'AI Studio Gallery', 'Generate custom prom gowns', () => s.go(AppTab.gallery)),
+      (Icons.brush_outlined, 'Sketchpad & Moodboard', s.designPrefs.hasAny ? 'Design brief saved' : 'Draw & add preferences', s.openSketchpad),
       (Icons.favorite_border, 'Saved Looks', n(s.favorites.length, 'saved design', 'saved designs'), () => s.go(AppTab.saved)),
       (Icons.straighten, 'My Fit Profiles', n(s.profiles.length, 'profile saved', 'profiles saved'), () => s.go(AppTab.studio)),
       (Icons.shopping_bag_outlined, 'My Orders', n(s.orders.length, 'custom order', 'custom orders'), () => s.go(AppTab.orders)),
@@ -173,7 +175,7 @@ class ProfileScreen extends StatelessWidget {
     ];
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader(u.name, u.email,
-          image: 'assets/images/outfit_weekend_fit.jpg', icon: Icons.person_outline, eyebrow: u.isGuest ? 'Guest account' : 'My account', tint: const Color(0xFFD4F1F8),
+          image: 'assets/images/cocktail_luxe.jpg', icon: Icons.person_outline, eyebrow: u.isGuest ? 'Guest account' : 'My account', tint: const Color(0xFFD4F1F8),
           trailing: bannerChip(Icons.checkroom, '${s.favorites.length} saved · ${s.orders.length} orders')),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: GridView.count(
         crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),

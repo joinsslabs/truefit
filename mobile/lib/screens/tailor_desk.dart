@@ -32,7 +32,7 @@ class _TailorDeskScreenState extends State<TailorDeskScreen> {
     final rush = s.orders.where((o) => o.isRushOrder).length;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       pageHeader('Tailor Studio Desk', 'Measurements, cut-sheets, stages and fitting photos.',
-          image: 'assets/images/hero_atelier_studio.jpg', icon: Icons.work_outline, eyebrow: 'Studio management', inset: false, tint: const Color(0xFFE5ECF6),
+          image: 'assets/images/luzige_hero.jpg', icon: Icons.work_outline, eyebrow: 'Studio management', inset: false, tint: const Color(0xFFE5ECF6),
           child: Row(children: [_stat(Icons.receipt_long, '${s.orders.length}', 'Orders', lavender), _stat(Icons.hourglass_bottom, '$active', 'In queue', const Color(0xFFFDE68A)), _stat(Icons.bolt, '$rush', 'Rush', const Color(0xFFFBCFE8), last: true)])),
       if (s.orders.isEmpty)
         card(padding: const EdgeInsets.all(26), child: const Column(children: [
@@ -83,6 +83,8 @@ class _TailorDeskScreenState extends State<TailorDeskScreen> {
           const SizedBox(height: 6),
           Wrap(spacing: 12, runSpacing: 4, children: [for (final k in measurementKeys) Text('$k ${m[k]!.toStringAsFixed(1)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))]),
           if (o.tailorGuidance != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(o.tailorGuidance!, style: const TextStyle(color: muted, fontSize: 12))),
+          if (o.designSummary != null && o.designSummary!.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Brief: ${o.designSummary!}', style: const TextStyle(color: amber, fontSize: 12, fontWeight: FontWeight.w600))),
         ]),
       ),
       const SizedBox(height: 12),
