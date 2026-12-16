@@ -42,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(color: const Color(0xDD14121A), borderRadius: BorderRadius.circular(20), border: Border.all(color: gold.withValues(alpha: 0.55))),
-                child: const Text('Luzige Couture · US Prom 2026', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: goldLight)),
+                child: const Text('Luzige Couture · US Prom', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: goldLight)),
               ),
             ),
             Positioned(

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auth_service.dart';
 import 'models.dart';
 
 enum AppTab { home, gallery, studio, book, saved, orders, profile, tailorDesk, sketchpad }
@@ -112,6 +113,7 @@ class AppState extends ChangeNotifier {
 
   void signOut() {
     user = null;
+    AuthService.signOut();
     changed();
     notify('Signed out.');
   }

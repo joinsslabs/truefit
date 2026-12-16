@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart';
 
-const apiBase = String.fromEnvironment('API_BASE');
+const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://truefit-ai.gabis-chaser.workers.dev');
 
 class AiError implements Exception {
   final String message;

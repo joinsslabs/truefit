@@ -589,7 +589,7 @@ List<GalleryItem> featuredGalleryItems() => [
         id: 'gal-1',
         prompt: 'Emerald & Mauve Long Stretch Mikado Gala Dress with structured drape',
         imageAsset: 'assets/images/mikado_gala_mauve.webp',
-        timestamp: 'Luzige Couture 2026 Collection',
+        timestamp: 'Luzige Couture Collection',
         likes: 42,
       ),
       GalleryItem(
@@ -603,7 +603,7 @@ List<GalleryItem> featuredGalleryItems() => [
         id: 'gal-3',
         prompt: 'Luzige Royal Prom Couture: High-slit crystal corset gown in opulent champagne',
         imageAsset: 'assets/images/prom_royal_champagne.jpg',
-        timestamp: 'Bespoke US Prom 2026',
+        timestamp: 'Bespoke US Prom',
         likes: 95,
       ),
       GalleryItem(

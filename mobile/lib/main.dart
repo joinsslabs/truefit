@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'auth_service.dart';
 import 'models.dart';
 import 'screens/auth.dart';
 import 'screens/book.dart';
@@ -16,8 +17,17 @@ import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await AuthService.init();
+  } catch (_) {
+    // Allow app to load even if Firebase init fails offline.
+  }
   final state = AppState();
   await state.load();
+  final fbUser = AuthService.currentAccount();
+  if (fbUser != null && (state.user == null || state.user!.email != fbUser.email)) {
+    state.user = fbUser;
+  }
   runApp(AppScope(state: state, child: const LuzigeFitApp()));
 }
 

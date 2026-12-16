@@ -1,0 +1,43 @@
+{
+  "auth": {
+    "authorizedDomains": [
+      "localhost",
+      "luzige-fit-couture.firebaseapp.com",
+      "luzige-fit-couture.web.app",
+      "luzige-fit.web.app",
+      "luzige-fit.firebaseapp.com",
+      "truefit-app.gabis-chaser.workers.dev",
+      "luzige-fit-app.gabis-chaser.workers.dev"
+    ],
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Luzige Fit",
+        "supportEmail": "rdgabmomoh@gmail.com",
+        "authorizedRedirectUris": [
+          "https://luzige-fit-couture.firebaseapp.com/__/auth/handler",
+          "https://luzige-fit.web.app",
+          "https://truefit-app.gabis-chaser.workers.dev",
+          "https://luzige-fit-app.gabis-chaser.workers.dev",
+          "http://localhost"
+        ]
+      }
+    }
+  },
+  "hosting": {
+    "site": "luzige-fit",
+    "public": "mobile/build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
