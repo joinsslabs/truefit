@@ -376,12 +376,18 @@ class _BookScreenState extends State<BookScreen> {
             TextButton.icon(onPressed: () => s.go(AppTab.studio), icon: const Icon(Icons.straighten, size: 18), label: const Text('Edit')),
           ]),
           const SizedBox(height: 10),
+          Row(children: [
+            Text('Height: ${s.fmtHeight(p.heightCm)} · ${p.fitPreference}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: muted)),
+            const Spacer(),
+            unitTogglePill(s),
+          ]),
+          const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final k in measurementKeys)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                child: Text('$k: ${p.measurements[k]!.toStringAsFixed(1)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                child: Text('$k: ${s.fmt(p.measurements[k]!)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               ),
           ]),
         ]),
@@ -448,7 +454,7 @@ class _BookScreenState extends State<BookScreen> {
   }
 
   Widget _howItWorks(AppState s) {
-    final measured = s.profiles.any((p) => p.analysis != null || !(p.updatedAt == 'US Standard 2026' || p.updatedAt == 'Baseline profile' || p.updatedAt == 'New profile'));
+    final measured = s.profiles.any((p) => p.analysis != null || !(p.updatedAt == 'US Standard' || p.updatedAt == 'US Standard 2026' || p.updatedAt == 'Baseline profile' || p.updatedAt == 'New profile'));
     final steps = <(IconData, String, String, bool, VoidCallback)>[
       (
         Icons.auto_awesome,

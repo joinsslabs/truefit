@@ -424,9 +424,16 @@ class _TailorDeskScreenState extends State<TailorDeskScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.content_cut, size: 16, color: purple), SizedBox(width: 6), Text('Cutting measurements (cm)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13))]),
+            Row(children: [
+              const Icon(Icons.content_cut, size: 16, color: purple),
+              const SizedBox(width: 6),
+              Expanded(child: Text('Cutting measurements (${s.unitLabel})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+              unitTogglePill(s),
+            ]),
             const SizedBox(height: 6),
-            Wrap(spacing: 12, runSpacing: 4, children: [for (final k in measurementKeys) Text('$k ${m[k]!.toStringAsFixed(1)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))]),
+            Wrap(spacing: 12, runSpacing: 4, children: [
+              for (final k in measurementKeys) Text('$k ${s.fmt(m[k]!, showUnit: false)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ]),
             if (o.tailorGuidance != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(o.tailorGuidance!, style: const TextStyle(color: muted, fontSize: 12))),
             if (o.designSummary != null && o.designSummary!.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text('Brief: ${o.designSummary!}', style: const TextStyle(color: amber, fontSize: 12, fontWeight: FontWeight.w600))),

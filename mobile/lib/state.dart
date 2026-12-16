@@ -24,7 +24,8 @@ class AppState extends ChangeNotifier {
   List<Outfit> adminStyles = [];
   AtelierSettings atelierSettings = const AtelierSettings();
   List<String> adminEmails = const [primaryAdminEmail];
-  bool notifications = true, measurementPrivacy = true;
+  bool notifications = true, measurementPrivacy = true, useInches = true;
+  bool cloudWorkspaceSynced = false;
 
   DesignPreferences designPrefs = DesignPreferences();
   List<GalleryItem> generatedGallery = [];
@@ -39,6 +40,14 @@ class AppState extends ChangeNotifier {
   StreamSubscription<List<Outfit>>? _stylesSub;
   StreamSubscription<AtelierSettings>? _settingsSub;
   StreamSubscription<List<String>>? _adminsSub;
+  StreamSubscription<UserWorkspace?>? _workspaceSub;
+  Timer? _workspaceSyncTimer;
+  int _lastWorkspaceUpdatedMs = 0;
+  bool _initialWorkspaceLoaded = false;
+
+  String get unitLabel => useInches ? 'in' : 'cm';
+  String fmt(double cm, {bool showUnit = true}) => formatMeasure(cm, useInches: useInches, showUnit: showUnit);
+  String fmtHeight(double cm) => formatHeight(cm, useInches: useInches);
 
   String get timeGreeting {
     final h = DateTime.now().hour;
@@ -99,7 +108,7 @@ class AppState extends ChangeNotifier {
     profiles = read(_k.profiles, (j) => [for (final x in j) FitProfile.fromJson(x)]) ?? [];
     if (profiles.isEmpty) {
       profiles = [
-        FitProfile(id: 'profile-primary', label: 'My Prom & Gala Profile', heightCm: 170, updatedAt: 'US Standard 2026'),
+        FitProfile(id: 'profile-primary', label: 'My Prom & Gala Profile', heightCm: 170, updatedAt: 'US Standard'),
       ];
     }
     activeProfileId = read(_k.active, (j) => '$j') ?? profiles.first.id;
@@ -108,12 +117,13 @@ class AppState extends ChangeNotifier {
     if (s != null) {
       notifications = s['notifications'] ?? true;
       measurementPrivacy = s['measurementPrivacy'] ?? true;
+      useInches = s['useInches'] ?? true;
     }
     designPrefs = read(_k.designPrefs, (j) => DesignPreferences.fromJson(j as Map)) ?? DesignPreferences();
     generatedGallery = read(_k.gallery, (j) => [for (final x in j) GalleryItem.fromJson(x as Map)]) ?? [];
   }
 
-  /// Start real-time Firestore listeners for public catalog/settings + user/admin orders.
+  /// Start real-time Firestore listeners for public catalog/settings + user/admin orders + personal workspace.
   Future<void> startCloudSync() async {
     _stylesSub?.cancel();
     _settingsSub?.cancel();
@@ -139,6 +149,12 @@ class AppState extends ChangeNotifier {
   Future<void> _syncUserStreams() async {
     _ordersSub?.cancel();
     _adminsSub?.cancel();
+    _workspaceSub?.cancel();
+    _workspaceSyncTimer?.cancel();
+    _initialWorkspaceLoaded = false;
+    _lastWorkspaceUpdatedMs = 0;
+    cloudWorkspaceSynced = false;
+
     isAdmin = await FirestoreService.checkIsAdmin(user);
     final uid = FirestoreService.currentUid;
     if (user == null || user!.isGuest || uid == null) {
@@ -154,6 +170,10 @@ class AppState extends ChangeNotifier {
         },
         onError: (_) {},
       );
+      _workspaceSub = FirestoreService.watchUserWorkspace(uid).listen(
+        (cloud) => _onCloudWorkspace(uid, cloud),
+        onError: (_) {},
+      );
       if (isAdmin) {
         _adminsSub = FirestoreService.watchAdmins().listen(
           (list) {
@@ -167,6 +187,109 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _onCloudWorkspace(String uid, UserWorkspace? cloud) {
+    if (!_initialWorkspaceLoaded) {
+      _initialWorkspaceLoaded = true;
+      if (cloud == null) {
+        // First time this user signs in: upload their local workspace to the cloud immediately.
+        _pushWorkspaceNow();
+        return;
+      }
+      // Cloud workspace exists: apply it, and merge any local pre-signin favorites or extra profiles so nothing is lost.
+      var mergedBack = false;
+      final mergedFavs = <String>{...cloud.favorites, ...favorites}.toList();
+      if (mergedFavs.length != cloud.favorites.length) mergedBack = true;
+
+      final cloudProfiles = cloud.profiles.isNotEmpty ? List<FitProfile>.from(cloud.profiles) : List<FitProfile>.from(profiles);
+      for (final lp in profiles) {
+        final isCustomLocal = lp.id != 'profile-primary' && cloudProfiles.every((cp) => cp.id != lp.id);
+        if (isCustomLocal) {
+          cloudProfiles.add(lp);
+          mergedBack = true;
+        }
+      }
+
+      // Preserve local sketchpad if cloud sketchpad is empty and local has drawings/notes
+      final mergedPrefs = (!cloud.designPrefs.hasAny && designPrefs.hasAny) ? designPrefs : cloud.designPrefs;
+      if (!cloud.designPrefs.hasAny && designPrefs.hasAny) mergedBack = true;
+
+      // Merge AI gallery renders by ID
+      final seenGal = <String>{};
+      final mergedGal = <GalleryItem>[];
+      for (final item in [...cloud.generatedGallery, ...generatedGallery]) {
+        if (seenGal.add(item.id)) mergedGal.add(item);
+      }
+      if (mergedGal.length > 24) mergedGal.removeRange(24, mergedGal.length);
+      if (mergedGal.length != cloud.generatedGallery.length) mergedBack = true;
+
+      favorites = mergedFavs;
+      profiles = cloudProfiles;
+      activeProfileId = profiles.any((p) => p.id == cloud.activeProfileId) ? cloud.activeProfileId : profiles.first.id;
+      designPrefs = mergedPrefs;
+      generatedGallery = mergedGal;
+      useInches = cloud.useInches;
+      notifications = cloud.notifications;
+      measurementPrivacy = cloud.measurementPrivacy;
+      _lastWorkspaceUpdatedMs = cloud.updatedAtMs;
+      cloudWorkspaceSynced = true;
+      _save();
+      notifyListeners();
+      if (mergedBack) _pushWorkspaceNow();
+      return;
+    }
+
+    // Subsequent real-time updates from another device
+    if (cloud == null || cloud.updatedAtMs <= _lastWorkspaceUpdatedMs) return;
+    _lastWorkspaceUpdatedMs = cloud.updatedAtMs;
+    favorites = List<String>.from(cloud.favorites);
+    if (cloud.profiles.isNotEmpty) profiles = List<FitProfile>.from(cloud.profiles);
+    activeProfileId = profiles.any((p) => p.id == cloud.activeProfileId) ? cloud.activeProfileId : profiles.first.id;
+    designPrefs = cloud.designPrefs;
+    generatedGallery = List<GalleryItem>.from(cloud.generatedGallery);
+    useInches = cloud.useInches;
+    notifications = cloud.notifications;
+    measurementPrivacy = cloud.measurementPrivacy;
+    cloudWorkspaceSynced = true;
+    _save();
+    notifyListeners();
+  }
+
+  void _scheduleWorkspaceSync() {
+    final uid = FirestoreService.currentUid;
+    if (user == null || user!.isGuest || uid == null || !_initialWorkspaceLoaded) return;
+    _workspaceSyncTimer?.cancel();
+    _workspaceSyncTimer = Timer(const Duration(milliseconds: 450), _pushWorkspaceNow);
+  }
+
+  Future<void> _pushWorkspaceNow() async {
+    final uid = FirestoreService.currentUid;
+    final u = user;
+    if (u == null || u.isGuest || uid == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _lastWorkspaceUpdatedMs = now > _lastWorkspaceUpdatedMs ? now : _lastWorkspaceUpdatedMs + 1;
+    final ws = UserWorkspace(
+      uid: uid,
+      displayName: u.name,
+      email: u.email,
+      useInches: useInches,
+      notifications: notifications,
+      measurementPrivacy: measurementPrivacy,
+      favorites: favorites,
+      activeProfileId: activeProfileId,
+      profiles: profiles,
+      designPrefs: designPrefs,
+      generatedGallery: generatedGallery,
+      updatedAtMs: _lastWorkspaceUpdatedMs,
+    );
+    try {
+      await FirestoreService.saveUserWorkspace(ws);
+      if (!cloudWorkspaceSynced) {
+        cloudWorkspaceSynced = true;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   void _save() {
     final u = user;
     u == null ? _p.remove(_k.user) : _p.setString(_k.user, jsonEncode(u.toJson()));
@@ -174,14 +297,26 @@ class AppState extends ChangeNotifier {
     _p.setString(_k.profiles, jsonEncode([for (final x in profiles) x.toJson()]));
     _p.setString(_k.active, jsonEncode(activeProfileId));
     _p.setString(_k.orders, jsonEncode([for (final x in orders) x.toJson()]));
-    _p.setString(_k.settings, jsonEncode({'notifications': notifications, 'measurementPrivacy': measurementPrivacy}));
+    _p.setString(_k.settings, jsonEncode({
+      'notifications': notifications,
+      'measurementPrivacy': measurementPrivacy,
+      'useInches': useInches,
+    }));
     _p.setString(_k.designPrefs, jsonEncode(designPrefs.toJson()));
     _p.setString(_k.gallery, jsonEncode([for (final x in generatedGallery) x.toJson()]));
   }
 
-  void changed() {
+  void changed({bool syncCloud = true}) {
     _save();
     notifyListeners();
+    if (syncCloud) _scheduleWorkspaceSync();
+  }
+
+  void setUseInches(bool v) {
+    if (useInches == v) return;
+    useInches = v;
+    changed();
+    notify(v ? 'Switched measurements to Inches (in).' : 'Switched measurements to Centimeters (cm).');
   }
 
   FitProfile get activeProfile => profiles.firstWhere((p) => p.id == activeProfileId, orElse: () => profiles.first);
@@ -211,7 +346,7 @@ class AppState extends ChangeNotifier {
         (profiles.first.label == 'My Prom & Gala Profile' || profiles.first.label == 'My Fit Profile')) {
       profiles.first.label = "${u.firstName}'s Fit Profile";
     }
-    changed();
+    changed(syncCloud: false);
     _syncUserStreams();
   }
 
@@ -222,14 +357,22 @@ class AppState extends ChangeNotifier {
   }
 
   void signOut() {
+    if (_workspaceSyncTimer?.isActive == true) {
+      _workspaceSyncTimer?.cancel();
+      _pushWorkspaceNow();
+    }
     user = null;
     isAdmin = false;
+    cloudWorkspaceSynced = false;
     showWelcomeBanner = false;
     _ordersSub?.cancel();
     _adminsSub?.cancel();
+    _workspaceSub?.cancel();
+    _workspaceSyncTimer?.cancel();
+    _initialWorkspaceLoaded = false;
     orders = [];
     AuthService.signOut();
-    changed();
+    changed(syncCloud: false);
     notify('Signed out.');
   }
 
@@ -262,8 +405,10 @@ class AppState extends ChangeNotifier {
   }
 
   void saveProfile() {
-    notify('"${activeProfile.label}" saved.');
-    changed();
+    changed(syncCloud: false);
+    _workspaceSyncTimer?.cancel();
+    _pushWorkspaceNow();
+    notify(user?.isGuest == false ? '"${activeProfile.label}" saved & synced to cloud.' : '"${activeProfile.label}" saved.');
   }
 
   void addGalleryItem(GalleryItem item) {
@@ -302,7 +447,9 @@ class AppState extends ChangeNotifier {
   }
 
   void saveDesignPrefs() {
-    changed();
+    changed(syncCloud: false);
+    _workspaceSyncTimer?.cancel();
+    _pushWorkspaceNow();
   }
 
   Future<void> placeOrder({
@@ -476,6 +623,8 @@ class AppState extends ChangeNotifier {
     _stylesSub?.cancel();
     _settingsSub?.cancel();
     _adminsSub?.cancel();
+    _workspaceSub?.cancel();
+    _workspaceSyncTimer?.cancel();
     super.dispose();
   }
 }

@@ -141,6 +141,38 @@ Widget pageHeader(
       ),
     );
 
+/// Compact 1-tap `in | cm` toggle pill synced app-wide via AppState.
+Widget unitTogglePill(AppState s) => Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: line),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final (isIn, label) in const [(true, 'in'), (false, 'cm')])
+          GestureDetector(
+            onTap: () => s.setUseInches(isIn),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: s.useInches == isIn ? purple : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: s.useInches == isIn ? Colors.white : muted,
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+
 /// A small frosted chip for banners (e.g. a rating or a count).
 Widget bannerChip(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -357,6 +389,8 @@ Widget _kv(String k, String v) => Padding(
 
 /// The tailor's pattern cut-sheet for an order.
 void showCutSheet(BuildContext context, TailoringOrder o) {
+  final s = AppScope.of(context);
+  final preferIn = s.useInches;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -386,12 +420,25 @@ void showCutSheet(BuildContext context, TailoringOrder o) {
             border: TableBorder(horizontalInside: BorderSide(color: dark.withValues(alpha: 0.08))),
             columnWidths: const {0: FlexColumnWidth(1.3)},
             children: [
-              const TableRow(children: [_Th('Dimension'), _Th('Metric (cm)'), _Th('Imperial (in)')]),
+              TableRow(children: [
+                const _Th('Dimension'),
+                _Th(preferIn ? 'Imperial (in)' : 'Metric (cm)'),
+                _Th(preferIn ? 'Metric (cm)' : 'Imperial (in)'),
+              ]),
               for (final k in measurementKeys)
                 TableRow(children: [
                   _Td(k, bold: true),
-                  _Td('${o.measurements[k]!.toStringAsFixed(1)} cm'),
-                  _Td('${(o.measurements[k]! / 2.54).toStringAsFixed(1)} in'),
+                  _Td(
+                    preferIn
+                        ? '${(o.measurements[k]! / 2.54).toStringAsFixed(1)} in'
+                        : '${o.measurements[k]!.toStringAsFixed(1)} cm',
+                    bold: true,
+                  ),
+                  _Td(
+                    preferIn
+                        ? '${o.measurements[k]!.toStringAsFixed(1)} cm'
+                        : '${(o.measurements[k]! / 2.54).toStringAsFixed(1)} in',
+                  ),
                 ]),
             ],
           ),

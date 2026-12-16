@@ -70,6 +70,22 @@ rules_version = '2';
 //   - addedBy: string (required, 1..254 chars) - Admin who granted access
 //   - addedAtMs: int (required, > 0) - Grant epoch timestamp in ms
 //
+// Collection: users/{uid}
+// Document ID: Firebase Auth UID
+// Fields:
+//   - uid: string (required, == {uid}, 1..128 chars, immutable) - Owner Firebase Auth UID
+//   - displayName: string (required, 0..120 chars) - User display name
+//   - email: string (required, empty or valid email <= 254 chars) - User email
+//   - useInches: bool (required) - Measurement unit preference (inches vs cm)
+//   - notifications: bool (required) - Notification preference
+//   - measurementPrivacy: bool (required) - Measurement privacy preference
+//   - favorites: list (required, max 200 items) - Saved look IDs
+//   - activeProfileId: string (required, 1..80 chars) - Currently selected Fit Profile ID
+//   - profiles: list (required, max 20 items) - Saved Fit Profiles
+//   - designPrefs: map (required, keys: likes, dislikes, notes, mannequinGuide, strokes, moodboard)
+//   - generatedGallery: list (required, max 30 items) - AI Studio Gallery history
+//   - updatedAtMs: int (required, > 0) - Last sync epoch timestamp in ms
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -337,6 +353,50 @@ service cloud.firestore {
              data.addedAtMs is int && data.addedAtMs > 0;
     }
 
+    function isValidDesignPrefs(dp) {
+      return dp is map &&
+             dp.keys().hasOnly([
+               'likes', 'dislikes', 'notes', 'mannequinGuide', 'strokes', 'moodboard'
+             ]) &&
+             dp.keys().hasAll([
+               'likes', 'dislikes', 'notes', 'mannequinGuide', 'strokes', 'moodboard'
+             ]) &&
+             dp.likes is list && dp.likes.size() <= 50 &&
+             dp.dislikes is list && dp.dislikes.size() <= 50 &&
+             validString(dp.notes, 0, 2000) &&
+             dp.mannequinGuide in ['gown', 'mermaid', 'blank'] &&
+             dp.strokes is list && dp.strokes.size() <= 200 &&
+             dp.moodboard is list && dp.moodboard.size() <= 10;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return hasOnlyAllowedFields([
+               'uid', 'displayName', 'email', 'useInches', 'notifications',
+               'measurementPrivacy', 'favorites', 'activeProfileId', 'profiles',
+               'designPrefs', 'generatedGallery', 'updatedAtMs'
+             ]) &&
+             hasRequiredFields([
+               'uid', 'displayName', 'email', 'useInches', 'notifications',
+               'measurementPrivacy', 'favorites', 'activeProfileId', 'profiles',
+               'designPrefs', 'generatedGallery', 'updatedAtMs'
+             ]) &&
+             data.uid == userId &&
+             validString(data.uid, 1, 128) &&
+             validString(data.displayName, 0, 120) &&
+             data.email is string &&
+             data.email.size() <= 254 &&
+             (data.email == '' || isValidEmail(data.email)) &&
+             data.useInches is bool &&
+             data.notifications is bool &&
+             data.measurementPrivacy is bool &&
+             data.favorites is list && data.favorites.size() <= 200 &&
+             validString(data.activeProfileId, 1, 80) &&
+             data.profiles is list && data.profiles.size() <= 20 &&
+             isValidDesignPrefs(data.designPrefs) &&
+             data.generatedGallery is list && data.generatedGallery.size() <= 30 &&
+             data.updatedAtMs is int && data.updatedAtMs > 0;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -400,6 +460,20 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged(['email']);
 
       allow delete: if isAdmin() && email != 'rdgabmomoh@gmail.com';
+    }
+
+    // Strictly private per-user workspace (Fit Profiles, Saved Looks, AI Gallery, Sketchpad)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid) &&
+                       isValidUserWorkspace(request.resource.data, uid);
+
+      allow update: if isOwner(uid) &&
+                       isValidUserWorkspace(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid']);
+
+      allow delete: if isOwner(uid);
     }
 
     // Default deny for all other paths and subcollections

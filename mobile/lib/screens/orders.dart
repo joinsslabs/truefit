@@ -179,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
       (Icons.straighten, 'My Fit Profiles', n(s.profiles.length, 'profile saved', 'profiles saved'), () => s.go(AppTab.studio)),
       (Icons.shopping_bag_outlined, 'My Orders', n(s.orders.length, 'custom order', 'custom orders'), () => s.go(AppTab.orders)),
       (Icons.storefront_outlined, 'Book a Fitting', 'Pick a style, fabric and date', () => s.go(AppTab.book)),
-      (Icons.settings_outlined, 'Settings & Privacy', 'Notifications and privacy', () => _sheet(context, 'settings')),
+      (Icons.settings_outlined, 'Settings & Units', 'Units: ${s.useInches ? 'Inches (in)' : 'Centimeters (cm)'} · Privacy', () => _sheet(context, 'settings')),
       (Icons.help_outline, 'Help & Support', 'Measuring tips and help', () => _sheet(context, 'help')),
     ];
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
@@ -201,18 +201,30 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
-                  child: Text(
-                    s.isAdmin
-                        ? 'LUZIGE STUDIO ADMIN'
-                        : (u.isGuest
-                            ? 'GUEST EXPLORER'
-                            : (u.provider == 'google' ? 'SIGNED IN WITH GOOGLE' : 'LUZIGE COUTURE MEMBER')),
-                    style: const TextStyle(color: goldLight, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
+                    child: Text(
+                      s.isAdmin
+                          ? 'LUZIGE STUDIO ADMIN'
+                          : (u.isGuest
+                              ? 'GUEST EXPLORER'
+                              : (u.provider == 'google' ? 'SIGNED IN WITH GOOGLE' : 'LUZIGE COUTURE MEMBER')),
+                      style: const TextStyle(color: goldLight, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                    ),
                   ),
-                ),
+                  if (s.cloudWorkspaceSynced)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.cloud_done_outlined, size: 11, color: goldLight),
+                        SizedBox(width: 4),
+                        Text('SYNCED', style: TextStyle(color: goldLight, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                      ]),
+                    ),
+                ]),
                 const SizedBox(height: 6),
                 Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: display(21, color: Colors.white)),
                 const SizedBox(height: 2),
@@ -281,6 +293,12 @@ class _InfoSheetState extends State<_InfoSheet> {
       Row(children: [Expanded(child: Text(title, style: display(20))), IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close))]),
       const SizedBox(height: 8),
       if (view == 'settings') ...[
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Measurement units', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(s.useInches ? 'Imperial — Inches (in) & Feet/Inches' : 'Metric — Centimeters (cm)'),
+          trailing: unitTogglePill(s),
+        ),
         SwitchListTile(contentPadding: EdgeInsets.zero, value: s.notifications, onChanged: (v) => s.setSettings(notif: v),
             title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: const Text('Style curation and tailoring order updates')),
         SwitchListTile(contentPadding: EdgeInsets.zero, value: s.measurementPrivacy, onChanged: (v) => s.setSettings(privacy: v),
@@ -295,9 +313,9 @@ class _InfoSheetState extends State<_InfoSheet> {
         back(),
       ],
       if (view == 'privacy') ...[
-        const Text('Your measurement profiles, saved looks, and order records are stored on this device and attached only when you submit a fitting request.'),
+        const Text('When signed in, your fit profiles, saved looks, AI gallery concepts, sketchpad, and unit preferences sync privately to your personal Luzige Fit account across devices.'),
         const SizedBox(height: 8),
-        const Text('Photos used in Fit Studio or Book Fitting are sent to the Luzige Fit server for analysis on demand and are not stored there.'),
+        const Text('Your measurements and order records are shared with Luzige Couture only when you submit a custom fitting request.'),
         back(),
       ],
       if (view == 'help') ...[

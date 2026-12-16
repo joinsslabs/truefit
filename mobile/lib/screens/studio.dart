@@ -17,7 +17,7 @@ class StudioScreen extends StatefulWidget {
 }
 
 class _StudioScreenState extends State<StudioScreen> {
-  bool inches = false, analyzing = false, adding = false;
+  bool analyzing = false, adding = false;
   String garment = 'US Prom & Gala Gown';
   int delay = 8;
   Uint8List? front, side;
@@ -31,7 +31,12 @@ class _StudioScreenState extends State<StudioScreen> {
     height = TextEditingController();
   }
 
-  String fmt(double cm) => '${(inches ? cm / 2.54 : cm).toStringAsFixed(1)} ${inches ? 'in' : 'cm'}';
+  @override
+  void dispose() {
+    newName.dispose();
+    height.dispose();
+    super.dispose();
+  }
 
   Future<Uint8List?> _pick() async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 88);
@@ -112,13 +117,17 @@ class _StudioScreenState extends State<StudioScreen> {
     final p = s.activeProfile;
     if (_pid != p.id) { _pid = p.id; height.text = p.heightCm.round().toString(); front = null; side = null; }
     final a = p.analysis;
+    final (ft, inch) = cmToFeetInches(p.heightCm);
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader('Fit Studio', 'Measurement profiles for you, your family or a group.',
           image: 'assets/images/mikado_gala_mauve.webp', icon: Icons.straighten, eyebrow: 'AI measurements', tint: const Color(0xFFEAE3FF),
-          trailing: bannerChip(Icons.person_outline, '${s.profiles.length} ${s.profiles.length == 1 ? 'profile' : 'profiles'}')),
+          trailing: Wrap(spacing: 6, runSpacing: 6, children: [
+            bannerChip(Icons.person_outline, '${s.profiles.length} ${s.profiles.length == 1 ? 'profile' : 'profiles'}'),
+            if (s.cloudWorkspaceSynced) bannerChip(Icons.cloud_done_outlined, 'Cloud synced'),
+          ])),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: SegmentedButton<bool>(
-        segments: const [ButtonSegment(value: false, label: Text('Centimeters (cm)')), ButtonSegment(value: true, label: Text('Inches (in)'))],
-        selected: {inches}, showSelectedIcon: false, onSelectionChanged: (v) => setState(() => inches = v.first),
+        segments: const [ButtonSegment(value: true, label: Text('Inches (in)')), ButtonSegment(value: false, label: Text('Centimeters (cm)'))],
+        selected: {s.useInches}, showSelectedIcon: false, onSelectionChanged: (v) => s.setUseInches(v.first),
       )),
       const SizedBox(height: 14),
       // Profiles
@@ -164,11 +173,44 @@ class _StudioScreenState extends State<StudioScreen> {
         _stepLabel('1', 'Your details'),
         const SizedBox(height: 8),
         Row(children: [
-          SizedBox(width: 110, child: TextField(
-            controller: height, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Height', suffixText: 'cm', isDense: true),
-            onChanged: (v) { final n = double.tryParse(v); if (n != null && n >= 140 && n <= 215) { p.heightCm = n; s.changed(); } },
-          )),
+          if (s.useInches) ...[
+            SizedBox(
+              width: 76,
+              child: DropdownButtonFormField<int>(
+                initialValue: ft.clamp(4, 6),
+                isDense: true,
+                decoration: const InputDecoration(labelText: 'Ft', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+                items: [for (final f in const [4, 5, 6]) DropdownMenuItem(value: f, child: Text("$f'"))],
+                onChanged: (v) {
+                  if (v == null) return;
+                  p.heightCm = feetInchesToCm(v, inch).clamp(140, 215);
+                  height.text = p.heightCm.round().toString();
+                  s.changed();
+                },
+              ),
+            ),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 76,
+              child: DropdownButtonFormField<int>(
+                initialValue: inch.clamp(0, 11),
+                isDense: true,
+                decoration: const InputDecoration(labelText: 'In', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+                items: [for (var i = 0; i < 12; i++) DropdownMenuItem(value: i, child: Text('$i"'))],
+                onChanged: (v) {
+                  if (v == null) return;
+                  p.heightCm = feetInchesToCm(ft.clamp(4, 6), v).clamp(140, 215);
+                  height.text = p.heightCm.round().toString();
+                  s.changed();
+                },
+              ),
+            ),
+          ] else
+            SizedBox(width: 110, child: TextField(
+              controller: height, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Height', suffixText: 'cm', isDense: true),
+              onChanged: (v) { final n = double.tryParse(v); if (n != null && n >= 140 && n <= 215) { p.heightCm = n; s.changed(); } },
+            )),
           const SizedBox(width: 10),
           Expanded(child: DropdownButtonFormField<String>(
             initialValue: garment, isExpanded: true, decoration: const InputDecoration(labelText: 'Outfit style', isDense: true),
@@ -357,12 +399,12 @@ class _StudioScreenState extends State<StudioScreen> {
             Text(k, style: const TextStyle(fontWeight: FontWeight.w800)),
             Text(b.helper, style: const TextStyle(color: muted, fontSize: 11.5)),
           ])),
-          step(Icons.remove, inches ? -0.635 : -0.5),
+          step(Icons.remove, s.useInches ? -0.635 : -0.5),
           Container(width: 82, alignment: Alignment.center,
-              child: Text(fmt(v), style: const TextStyle(fontWeight: FontWeight.w900, color: purple, fontSize: 15, fontFeatures: [FontFeature.tabularFigures()]))),
-          step(Icons.add, inches ? 0.635 : 0.5),
+              child: Text(s.fmt(v), style: const TextStyle(fontWeight: FontWeight.w900, color: purple, fontSize: 15, fontFeatures: [FontFeature.tabularFigures()]))),
+          step(Icons.add, s.useInches ? 0.635 : 0.5),
         ]),
-        Slider(value: v, min: b.min, max: b.max, divisions: ((b.max - b.min) * 2).round(), label: fmt(v),
+        Slider(value: v, min: b.min, max: b.max, divisions: ((b.max - b.min) * 2).round(), label: s.fmt(v),
             onChanged: (x) => setState(() => p.measurements[k] = x), onChangeEnd: (_) => s.changed()),
       ]),
     );

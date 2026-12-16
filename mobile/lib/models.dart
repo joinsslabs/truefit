@@ -159,6 +159,31 @@ Measurements defaultMeasurements() => {'Chest': 91, 'Waist': 71, 'Hip': 97, 'Sho
 
 Measurements _measures(dynamic j) => {for (final k in measurementKeys) k: ((j?[k] ?? defaultMeasurements()[k]) as num).toDouble()};
 
+// ---- Imperial (in) / Metric (cm) Unit Helpers ----
+
+double cmToInches(double cm) => cm / 2.54;
+double inchesToCm(double inches) => inches * 2.54;
+
+String formatMeasure(double cm, {required bool useInches, bool showUnit = true}) {
+  final val = useInches ? cm / 2.54 : cm;
+  final numStr = val.toStringAsFixed(1);
+  if (!showUnit) return numStr;
+  return '$numStr ${useInches ? 'in' : 'cm'}';
+}
+
+(int feet, int inches) cmToFeetInches(double cm) {
+  final totalIn = (cm / 2.54).round();
+  return (totalIn ~/ 12, totalIn % 12);
+}
+
+double feetInchesToCm(int feet, int inches) => ((feet * 12) + inches) * 2.54;
+
+String formatHeight(double cm, {required bool useInches}) {
+  if (!useInches) return '${cm.round()} cm';
+  final (ft, inch) = cmToFeetInches(cm);
+  return "$ft' $inch\"";
+}
+
 class ExtractedDetails {
   final String bodyBuild, shoulderProfile, torsoProportion, postureNote, recommendedBaseSize, lightingAndFraming;
   ExtractedDetails(this.bodyBuild, this.shoulderProfile, this.torsoProportion, this.postureNote, this.recommendedBaseSize, this.lightingAndFraming);
@@ -311,17 +336,46 @@ class SketchStroke {
   final double width;
   final bool isEraser;
   const SketchStroke({required this.points, required this.colorValue, required this.width, this.isEraser = false});
-  factory SketchStroke.fromJson(Map j) => SketchStroke(
-        points: [
-          for (final pt in (j['points'] as List? ?? []))
-            Offset(((pt as List)[0] as num).toDouble(), (pt[1] as num).toDouble()),
-        ],
-        colorValue: (j['colorValue'] as num?)?.toInt() ?? 0xFFC1A765,
-        width: (j['width'] as num?)?.toDouble() ?? 4.0,
-        isEraser: j['isEraser'] == true,
-      );
+  factory SketchStroke.fromJson(Map j) {
+    final raw = j['points'] as List? ?? const [];
+    final pts = <Offset>[];
+    if (raw.isNotEmpty) {
+      if (raw.first is num) {
+        // Firestore-safe flat coordinate list: [x0, y0, x1, y1, ...]
+        for (var i = 0; i + 1 < raw.length; i += 2) {
+          pts.add(Offset((raw[i] as num).toDouble(), (raw[i + 1] as num).toDouble()));
+        }
+      } else if (raw.first is List) {
+        // Backward-compatible legacy [[x, y], ...] format
+        for (final pt in raw) {
+          final pair = pt as List;
+          if (pair.length >= 2) {
+            pts.add(Offset((pair[0] as num).toDouble(), (pair[1] as num).toDouble()));
+          }
+        }
+      } else if (raw.first is Map) {
+        for (final pt in raw) {
+          final m = pt as Map;
+          pts.add(Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble()));
+        }
+      }
+    }
+    return SketchStroke(
+      points: pts,
+      colorValue: (j['colorValue'] as num?)?.toInt() ?? 0xFFC1A765,
+      width: (j['width'] as num?)?.toDouble() ?? 4.0,
+      isEraser: j['isEraser'] == true,
+    );
+  }
+
+  /// Serializes points as a flat 1D double list [x0, y0, x1, y1, ...] (Firestore does not allow nested arrays).
   Map<String, dynamic> toJson() => {
-        'points': [for (final p in points) [double.parse(p.dx.toStringAsFixed(1)), double.parse(p.dy.toStringAsFixed(1))]],
+        'points': [
+          for (final p in points) ...[
+            double.parse(p.dx.toStringAsFixed(1)),
+            double.parse(p.dy.toStringAsFixed(1)),
+          ],
+        ],
         'colorValue': colorValue,
         'width': width,
         'isEraser': isEraser,
@@ -591,6 +645,75 @@ class UserAccount {
         'photoUrl': photoUrl,
         'provider': provider,
       };
+}
+
+/// Cloud-synced personal workspace stored at Firestore `users/{uid}`.
+class UserWorkspace {
+  final String uid, displayName, email, activeProfileId;
+  final bool useInches, notifications, measurementPrivacy;
+  final List<String> favorites;
+  final List<FitProfile> profiles;
+  final DesignPreferences designPrefs;
+  final List<GalleryItem> generatedGallery;
+  final int updatedAtMs;
+
+  const UserWorkspace({
+    required this.uid,
+    required this.displayName,
+    required this.email,
+    required this.useInches,
+    required this.notifications,
+    required this.measurementPrivacy,
+    required this.favorites,
+    required this.activeProfileId,
+    required this.profiles,
+    required this.designPrefs,
+    required this.generatedGallery,
+    required this.updatedAtMs,
+  });
+
+  factory UserWorkspace.fromFirestore(Map<String, dynamic> j) => UserWorkspace(
+        uid: '${j['uid'] ?? ''}',
+        displayName: '${j['displayName'] ?? ''}',
+        email: '${j['email'] ?? ''}',
+        useInches: j['useInches'] != false,
+        notifications: j['notifications'] != false,
+        measurementPrivacy: j['measurementPrivacy'] != false,
+        favorites: [for (final x in (j['favorites'] as List? ?? const [])) '$x'],
+        activeProfileId: '${j['activeProfileId'] ?? 'profile-primary'}',
+        profiles: [for (final p in (j['profiles'] as List? ?? const [])) FitProfile.fromJson(p as Map)],
+        designPrefs: j['designPrefs'] is Map ? DesignPreferences.fromJson(j['designPrefs'] as Map) : DesignPreferences(),
+        generatedGallery: [for (final g in (j['generatedGallery'] as List? ?? const [])) GalleryItem.fromJson(g as Map)],
+        updatedAtMs: (j['updatedAtMs'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toFirestore() {
+    // Cap cloud payload sizes so document stays comfortably below Firestore's 1 MiB ceiling.
+    final safePrefs = DesignPreferences(
+      likes: designPrefs.likes.take(50).toList(),
+      dislikes: designPrefs.dislikes.take(50).toList(),
+      notes: designPrefs.notes.length > 2000 ? designPrefs.notes.substring(0, 2000) : designPrefs.notes,
+      mannequinGuide: const {'gown', 'mermaid', 'blank'}.contains(designPrefs.mannequinGuide)
+          ? designPrefs.mannequinGuide
+          : 'gown',
+      strokes: designPrefs.strokes.take(150).toList(),
+      moodboard: designPrefs.moodboard.take(3).toList(),
+    );
+    return {
+      'uid': uid,
+      'displayName': displayName.length > 120 ? displayName.substring(0, 120) : displayName,
+      'email': email,
+      'useInches': useInches,
+      'notifications': notifications,
+      'measurementPrivacy': measurementPrivacy,
+      'favorites': favorites.take(200).toList(),
+      'activeProfileId': activeProfileId.isEmpty ? 'profile-primary' : activeProfileId,
+      'profiles': [for (final p in profiles.take(20)) p.toJson()],
+      'designPrefs': safePrefs.toJson(),
+      'generatedGallery': [for (final g in generatedGallery.take(24)) g.toJson()],
+      'updatedAtMs': updatedAtMs,
+    };
+  }
 }
 
 // ---- Luzige Couture US Prom & Gala Catalog ----

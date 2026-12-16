@@ -124,4 +124,21 @@ class FirestoreService {
     if (clean == primaryAdminEmail) return;
     await _db.collection('admins').doc(clean).delete();
   }
+
+  /// Real-time stream of a signed-in customer's personal workspace (Fit Profiles, Favorites, Sketchpad, AI Gallery, Units).
+  static Stream<UserWorkspace?> watchUserWorkspace(String uid) {
+    return _db.collection('users').doc(uid).snapshots().map((doc) {
+      final data = doc.data();
+      if (data == null) return null;
+      try {
+        return UserWorkspace.fromFirestore(data);
+      } catch (_) {
+        return null;
+      }
+    });
+  }
+
+  static Future<void> saveUserWorkspace(UserWorkspace workspace) async {
+    await _db.collection('users').doc(workspace.uid).set(workspace.toFirestore());
+  }
 }
