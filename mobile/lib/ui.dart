@@ -30,6 +30,44 @@ Widget card({required Widget child, EdgeInsets padding = const EdgeInsets.all(18
       child: child,
     );
 
+/// Circular user avatar showing their Google photo when available, or a sleek dark-gold monogram.
+Widget userAvatar(UserAccount u, {double size = 40}) {
+  Widget fallback() => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1A1625), Color(0xFF2E2419)]),
+          shape: BoxShape.circle,
+          border: Border.all(color: gold.withValues(alpha: 0.75), width: 1.5),
+        ),
+        child: Text(
+          u.initials,
+          style: TextStyle(color: goldLight, fontWeight: FontWeight.w800, fontSize: size * 0.38, letterSpacing: 0.3),
+        ),
+      );
+  if (u.photoUrl != null && u.photoUrl!.isNotEmpty) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: gold.withValues(alpha: 0.75), width: 1.5),
+      ),
+      child: ClipOval(
+        child: Image.network(
+          u.photoUrl!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback(),
+        ),
+      ),
+    );
+  }
+  return fallback();
+}
+
 /// Compact, friendly banner at the top of each screen: pastel card, icon, title, one short line,
 /// and a rounded studio photo on the right. Optional extra content (stats) sits underneath.
 Widget pageHeader(
@@ -130,6 +168,26 @@ Widget orderImage(OrderImage img, {BoxFit fit = BoxFit.cover}) {
   );
 }
 
+Widget outfitImage(Outfit o, {BoxFit fit = BoxFit.cover, Alignment alignment = Alignment.topCenter}) {
+  if (o.imageBytes != null) {
+    return Image.memory(o.imageBytes!, fit: fit, alignment: alignment);
+  }
+  if (o.imageUrl != null && o.imageUrl!.isNotEmpty) {
+    return Image.network(
+      o.imageUrl!,
+      fit: fit,
+      alignment: alignment,
+      errorBuilder: (_, _, _) => const ColoredBox(color: lavender, child: Center(child: Icon(Icons.auto_awesome, color: purple))),
+    );
+  }
+  return Image.asset(
+    o.image,
+    fit: fit,
+    alignment: alignment,
+    errorBuilder: (_, _, _) => const ColoredBox(color: lavender, child: Center(child: Icon(Icons.auto_awesome, color: purple))),
+  );
+}
+
 /// Two staggered columns of outfit cards, like the web lookbook.
 class LookbookGrid extends StatelessWidget {
   final List<Outfit> items;
@@ -175,12 +233,7 @@ class OutfitCard extends StatelessWidget {
               ColoredBox(color: Color(outfit.tint)),
               Hero(
                 tag: 'outfit-${outfit.id}',
-                child: Image.asset(
-                  outfit.image,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  errorBuilder: (_, _, _) => const ColoredBox(color: lavender, child: Center(child: Icon(Icons.auto_awesome, color: purple))),
-                ),
+                child: outfitImage(outfit),
               ),
               Positioned(
                 top: 8,
@@ -230,7 +283,7 @@ void showOutfit(BuildContext context, Outfit o) {
                 color: Color(o.tint),
                 height: 380,
                 width: double.infinity,
-                child: Hero(tag: 'outfit-${o.id}', child: Image.asset(o.image, fit: BoxFit.cover, alignment: Alignment.topCenter)),
+                child: Hero(tag: 'outfit-${o.id}', child: outfitImage(o)),
               ),
             ),
             Positioned(

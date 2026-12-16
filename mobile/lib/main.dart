@@ -25,9 +25,14 @@ Future<void> main() async {
   final state = AppState();
   await state.load();
   final fbUser = AuthService.currentAccount();
-  if (fbUser != null && (state.user == null || state.user!.email != fbUser.email)) {
+  if (fbUser != null) {
     state.user = fbUser;
+    if (!fbUser.isGuest && state.profiles.isNotEmpty &&
+        (state.profiles.first.label == 'My Prom & Gala Profile' || state.profiles.first.label == 'My Fit Profile')) {
+      state.profiles.first.label = "${fbUser.firstName}'s Fit Profile";
+    }
   }
+  await state.startCloudSync();
   runApp(AppScope(state: state, child: const LuzigeFitApp()));
 }
 
@@ -167,6 +172,22 @@ class _RootState extends State<Root> {
             ),
           ),
           actions: [
+            if (s.isAdmin)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF14121A),
+                    foregroundColor: goldLight,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => s.go(AppTab.tailorDesk),
+                  icon: const Icon(Icons.admin_panel_settings, size: 15),
+                  label: Text('Admin${s.orders.isNotEmpty ? ' (${s.orders.length})' : ''}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                ),
+              ),
             IconButton(
               tooltip: 'Sketchpad & Moodboard',
               onPressed: s.openSketchpad,
@@ -185,6 +206,16 @@ class _RootState extends State<Root> {
               tooltip: 'My orders',
               onPressed: () => s.go(AppTab.orders),
               icon: Badge(isLabelVisible: s.orders.isNotEmpty, label: Text('${s.orders.length}'), child: const Icon(Icons.shopping_bag_outlined)),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12, left: 2),
+              child: GestureDetector(
+                onTap: () => s.go(AppTab.profile),
+                child: Tooltip(
+                  message: s.user!.name,
+                  child: userAvatar(s.user!, size: 32),
+                ),
+              ),
             ),
           ],
         ),

@@ -96,7 +96,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final allItems = [...s.generatedGallery, ...featuredGalleryItems()];
+    final allItems = [...s.generatedGallery, ...s.allFeaturedGallery];
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
       // Dark gold couture generator card
@@ -119,7 +119,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ]),
           ),
           const SizedBox(height: 12),
-          Text('Visualize Your Dream Prom Gown', style: display(24, color: Colors.white)),
+          Text(
+            s.user?.isGuest == false ? 'Design Your Dream Gown, ${s.user!.firstName}' : 'Visualize Your Dream Prom Gown',
+            style: display(24, color: Colors.white),
+          ),
           const SizedBox(height: 6),
           Text(
             'Describe a dress, pick your colour, silhouette, fabric & accents, or tap a trending US prom idea below.',
@@ -213,7 +216,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   aspectRatio: 4 / 5,
                   child: Stack(fit: StackFit.expand, children: [
                     const ColoredBox(color: Color(0xFFF3EFE6)),
-                    if (item.imageAsset != null)
+                    if (item.imageBytes != null)
+                      Image.memory(item.imageBytes!, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                    else if (item.imageAsset != null)
                       Image.asset(item.imageAsset!, fit: BoxFit.cover, alignment: Alignment.topCenter)
                     else if (item.imageUrl != null)
                       Image.network(

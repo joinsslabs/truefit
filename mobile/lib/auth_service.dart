@@ -41,7 +41,14 @@ class AuthService {
         : (fallbackName?.trim().isNotEmpty == true
             ? fallbackName!.trim()
             : _nameFromEmail(email));
-    return UserAccount(inferred, email, isGuest: u.isAnonymous);
+    final isGoogle = u.providerData.any((p) => p.providerId == 'google.com');
+    return UserAccount(
+      inferred,
+      email,
+      isGuest: u.isAnonymous,
+      photoUrl: u.photoURL,
+      provider: u.isAnonymous ? 'guest' : (isGoogle ? 'google' : 'email'),
+    );
   }
 
   static String _nameFromEmail(String email) {

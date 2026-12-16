@@ -17,8 +17,205 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final shown = category == null ? outfits : outfits.where((o) => o.category == category).toList();
+    final u = s.user!;
+    final first = u.firstName;
+    final catalog = s.allOutfits;
+    final shown = category == null ? catalog : catalog.where((o) => o.category == category).toList();
+    final String personalLine;
+    if (s.orders.isNotEmpty) {
+      final latest = s.orders.first;
+      personalLine = 'Your ${latest.outfitName} is currently "${latest.stage}".';
+    } else if (s.designPrefs.hasAny || s.favorites.isNotEmpty) {
+      final bits = <String>[
+        if (s.favorites.isNotEmpty) '${s.favorites.length} saved ${s.favorites.length == 1 ? 'look' : 'looks'}',
+        if (s.designPrefs.hasAny) 'your sketch & preferences',
+      ];
+      personalLine = 'Ready whenever you are — ${bits.join(' and ')} saved to your atelier.';
+    } else {
+      personalLine = 'Your bespoke atelier is ready. Let’s create something unforgettable.';
+    }
+
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+      // Personalized Welcome Bar
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: gold.withValues(alpha: 0.35)),
+          boxShadow: const [BoxShadow(color: Color(0x0D211D2B), blurRadius: 14, offset: Offset(0, 4))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            GestureDetector(onTap: () => s.go(AppTab.profile), child: userAvatar(u, size: 46)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  u.isGuest ? 'Welcome to Luzige Fit' : '${s.timeGreeting}, $first',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: display(19),
+                ),
+                const SizedBox(height: 2),
+                Text(personalLine, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            _personalPill(Icons.straighten, s.activeProfile.label, () => s.go(AppTab.studio)),
+            if (s.favorites.isNotEmpty) _personalPill(Icons.favorite, '${s.favorites.length} saved', () => s.go(AppTab.saved)),
+            if (s.orders.isNotEmpty) _personalPill(Icons.shopping_bag_outlined, '${s.orders.length} ${s.orders.length == 1 ? 'order' : 'orders'}', () => s.go(AppTab.orders)),
+            if (s.designPrefs.hasAny) _personalPill(Icons.brush, 'Design brief saved', s.openSketchpad),
+          ]),
+        ]),
+      ),
+
+      // Warm first-time welcome banner shown right after signing in
+      if (s.showWelcomeBanner) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF1A1625), Color(0xFF2D2317)],
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: gold.withValues(alpha: 0.6)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.auto_awesome, color: gold, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Welcome to Luzige Fit, $first!',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                onPressed: s.dismissWelcomeBanner,
+                icon: Icon(Icons.close, color: Colors.white.withValues(alpha: 0.7), size: 18),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Text(
+              'We’ve set up ${s.activeProfile.label} for you. Pick where you’d like to begin:',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12.5, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: gold,
+                    foregroundColor: const Color(0xFF14121A),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  ),
+                  onPressed: () {
+                    s.dismissWelcomeBanner();
+                    s.go(AppTab.gallery);
+                  },
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('AI Gallery')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: goldLight,
+                    side: BorderSide(color: gold.withValues(alpha: 0.55)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  ),
+                  onPressed: () {
+                    s.dismissWelcomeBanner();
+                    s.openSketchpad();
+                  },
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Sketchpad')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  ),
+                  onPressed: () {
+                    s.dismissWelcomeBanner();
+                    s.go(AppTab.studio);
+                  },
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Scan Fit')),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ],
+
+      const SizedBox(height: 14),
+      if (s.atelierSettings.announcement.isNotEmpty) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBF7EE),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: gold.withValues(alpha: 0.55)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.campaign_outlined, color: amber, size: 19),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                s.atelierSettings.announcement,
+                style: const TextStyle(color: dark, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.35),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (s.isAdmin) ...[
+        InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => s.go(AppTab.tailorDesk),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF14121A),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: gold.withValues(alpha: 0.6)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(11)),
+                child: const Icon(Icons.admin_panel_settings, color: gold, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Admin Studio Portal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5)),
+                  Text(
+                    '${s.orders.length} customer ${s.orders.length == 1 ? 'order' : 'orders'} · ${s.adminStyles.length} uploaded ${s.adminStyles.length == 1 ? 'style' : 'styles'}',
+                    style: const TextStyle(color: goldLight, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: goldLight),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       // Hero
       ClipRRect(
         borderRadius: BorderRadius.circular(30),
@@ -166,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(height: 16),
       _journey(s),
       const SizedBox(height: 26),
-      Text('Find your next look', style: display(24)),
+      Text(u.isGuest ? 'Find your next look' : 'Curated for $first', style: display(24)),
       const SizedBox(height: 12),
       SizedBox(
         height: 40,
@@ -260,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Your couture journey', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(s.user!.isGuest ? 'Your couture journey' : "${s.user!.firstName}'s couture journey", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               const SizedBox(height: 2),
               Text(
                 next == null ? 'All done. Your studio is ready for you.' : 'Next: ${next.$1.toLowerCase()}',
@@ -311,4 +508,21 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
     );
   }
+
+  Widget _personalPill(IconData icon, String label, VoidCallback onTap) => Material(
+        color: const Color(0xFFF6F2FA),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 13, color: purple),
+              const SizedBox(width: 5),
+              Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: dark)),
+            ]),
+          ),
+        ),
+      );
 }

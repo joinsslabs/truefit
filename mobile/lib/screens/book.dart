@@ -57,15 +57,15 @@ class _BookScreenState extends State<BookScreen> {
     }
   }
 
-  Outfit get outfit => outfitById(outfitId);
+  Outfit outfitFor(AppState s) => s.findOutfitById(outfitId);
 
-  bool get rush {
+  bool rushFor(AppState s) {
     if (eventDate == null) return false;
     final today = DateTime.now();
     final days = DateTime(eventDate!.year, eventDate!.month, eventDate!.day)
         .difference(DateTime(today.year, today.month, today.day))
         .inDays;
-    return days >= 0 && days < (custom ? 14 : outfit.minDays);
+    return days >= 0 && days < (custom ? 14 : outfitFor(s).minDays);
   }
 
   Future<void> _upload() async {
@@ -104,7 +104,7 @@ class _BookScreenState extends State<BookScreen> {
 
     if (!custom && gal != null) {
       name = gal.prompt.length > 42 ? '${gal.prompt.substring(0, 42)}… (AI Custom)' : '${gal.prompt} (AI Custom)';
-      img = OrderImage(asset: gal.imageAsset, url: gal.imageUrl);
+      img = OrderImage(asset: gal.imageAsset, url: gal.imageUrl, bytes: gal.imageBytes);
       price = 'Custom Quote (From \$650)';
       isCustomOrder = true;
     } else if (custom) {
@@ -113,9 +113,10 @@ class _BookScreenState extends State<BookScreen> {
       price = 'Custom Quote (From \$650)';
       isCustomOrder = true;
     } else {
-      name = outfit.name;
-      img = OrderImage(asset: outfit.image);
-      price = outfit.priceLabel;
+      final sel = outfitFor(s);
+      name = sel.name;
+      img = OrderImage(bytes: sel.imageBytes, url: sel.imageUrl, asset: sel.image);
+      price = sel.priceLabel;
       isCustomOrder = false;
     }
 
@@ -128,7 +129,7 @@ class _BookScreenState extends State<BookScreen> {
       fabricChoice: fabric,
       fabricNote: notes.text.trim().isEmpty ? 'Standard Luzige couture finish' : notes.text.trim(),
       eventDate: d == null ? null : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
-      isRush: rush,
+      isRush: rushFor(s),
       slot: slot,
       profile: s.activeProfile,
     );
@@ -140,12 +141,15 @@ class _BookScreenState extends State<BookScreen> {
     final p = s.activeProfile;
     final gal = s.preselectedGallery;
     final prefs = s.designPrefs;
+    final catalog = s.allOutfits;
+    final outfit = outfitFor(s);
+    final rush = rushFor(s);
 
     return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
       // Banner
       pageHeader(
         'Book a Fitting',
-        '${houseAtelier.location} · Turnaround ${houseAtelier.turnaround}',
+        '${houseAtelier.location} · Turnaround ${s.atelierSettings.turnaround}',
         image: 'assets/images/pageant_queen_gold.jpg',
         icon: Icons.content_cut,
         eyebrow: houseAtelier.name,
@@ -154,7 +158,10 @@ class _BookScreenState extends State<BookScreen> {
         trailing: bannerChip(Icons.star_rounded, houseAtelier.rating.toStringAsFixed(2)),
       ),
       const SizedBox(height: 4),
-      Text('Book a Custom Order', style: display(24)),
+      Text(
+        s.user?.isGuest == false ? 'Custom Order for ${s.user!.firstName}' : 'Book a Custom Order',
+        style: display(24),
+      ),
       const SizedBox(height: 4),
       const Text('Pick a Luzige look, order an AI Gallery dress, or upload your own inspiration.', style: TextStyle(color: muted)),
       const SizedBox(height: 12),
@@ -182,7 +189,7 @@ class _BookScreenState extends State<BookScreen> {
                 child: SizedBox(
                   width: 118,
                   height: 156,
-                  child: orderImage(OrderImage(asset: gal.imageAsset, url: gal.imageUrl)),
+                  child: orderImage(OrderImage(asset: gal.imageAsset, url: gal.imageUrl, bytes: gal.imageBytes)),
                 ),
               ),
               Expanded(
@@ -211,11 +218,11 @@ class _BookScreenState extends State<BookScreen> {
         ),
       ] else if (!custom) ...[
         DropdownButtonFormField<String>(
-          initialValue: outfitId,
+          initialValue: outfit.id,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Select gown from lookbook'),
           items: [
-            for (final o in outfits)
+            for (final o in catalog)
               DropdownMenuItem(value: o.id, child: Text('${o.name} — ${o.priceLabel} (${o.leadTime})', overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() => outfitId = v!),
@@ -230,7 +237,7 @@ class _BookScreenState extends State<BookScreen> {
                 color: Color(outfit.tint),
                 width: 120,
                 height: 160,
-                child: Image.asset(outfit.image, fit: BoxFit.cover, alignment: Alignment.topCenter),
+                child: outfitImage(outfit),
               ),
             ),
             Expanded(
@@ -448,7 +455,7 @@ class _BookScreenState extends State<BookScreen> {
         'Choose, generate or upload a look',
         s.preselectedGallery != null
             ? 'AI Gallery design loaded'
-            : (custom ? (photo != null ? 'Your inspiration photo is ready' : 'Upload your inspiration photo') : 'Selected: ${outfit.name}'),
+            : (custom ? (photo != null ? 'Your inspiration photo is ready' : 'Upload your inspiration photo') : 'Selected: ${outfitFor(s).name}'),
         !custom || photo != null,
         () => _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOut),
       ),

@@ -10,7 +10,7 @@ class SavedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final saved = outfits.where((o) => s.favorites.contains(o.id)).toList();
+    final saved = s.allOutfits.where((o) => s.favorites.contains(o.id)).toList();
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       pageHeader('Saved Looks', 'Styles you love, ready to commission.',
           image: 'assets/images/prom_royal_champagne.jpg', icon: Icons.favorite_border, eyebrow: 'Your lookbook', tint: const Color(0xFFFFE4EF),
@@ -57,10 +57,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
       pageHeader('My Orders', 'Track each garment, fitting updates and cut-sheets.',
           image: 'assets/images/sparkly_organza_trumpet.webp', icon: Icons.shopping_bag_outlined, eyebrow: 'Your commissions', tint: const Color(0xFFE0ECFF),
           trailing: bannerChip(Icons.receipt_long, '${s.orders.length} ${s.orders.length == 1 ? 'order' : 'orders'}')),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: Colors.white),
-          onPressed: () => s.go(AppTab.tailorDesk), icon: const Icon(Icons.work_outline), label: const Text('Tailor Studio Desk'))),
-      const SizedBox(height: 8),
+      if (s.isAdmin) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: const Color(0xFF14121A), foregroundColor: goldLight),
+            onPressed: () => s.go(AppTab.tailorDesk),
+            icon: const Icon(Icons.admin_panel_settings),
+            label: const Text('Open Admin Studio Portal'),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
       if (s.orders.isEmpty)
         _empty(Icons.shopping_bag_outlined, 'Your tailoring orders', 'Your custom commissions will appear here once you submit a fitting request.', 'Book a Fitting', () => s.go(AppTab.book))
       else
@@ -163,20 +171,62 @@ class ProfileScreen extends StatelessWidget {
     final u = s.user!;
     String n(int c, String one, String many) => '$c ${c == 1 ? one : many}';
     final rows = <(IconData, String, String, VoidCallback)>[
+      if (s.isAdmin)
+        (Icons.admin_panel_settings, 'Admin Studio Portal', '${s.orders.length} orders · Upload styles & settings', () => s.go(AppTab.tailorDesk)),
       (Icons.auto_awesome_outlined, 'AI Studio Gallery', 'Generate custom prom gowns', () => s.go(AppTab.gallery)),
       (Icons.brush_outlined, 'Sketchpad & Moodboard', s.designPrefs.hasAny ? 'Design brief saved' : 'Draw & add preferences', s.openSketchpad),
       (Icons.favorite_border, 'Saved Looks', n(s.favorites.length, 'saved design', 'saved designs'), () => s.go(AppTab.saved)),
       (Icons.straighten, 'My Fit Profiles', n(s.profiles.length, 'profile saved', 'profiles saved'), () => s.go(AppTab.studio)),
       (Icons.shopping_bag_outlined, 'My Orders', n(s.orders.length, 'custom order', 'custom orders'), () => s.go(AppTab.orders)),
       (Icons.storefront_outlined, 'Book a Fitting', 'Pick a style, fabric and date', () => s.go(AppTab.book)),
-      (Icons.work_outline, 'Tailor Studio Desk', 'Orders, payments and cut-sheets', () => s.go(AppTab.tailorDesk)),
       (Icons.settings_outlined, 'Settings & Privacy', 'Notifications and privacy', () => _sheet(context, 'settings')),
       (Icons.help_outline, 'Help & Support', 'Measuring tips and help', () => _sheet(context, 'help')),
     ];
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      pageHeader(u.name, u.email,
-          image: 'assets/images/cocktail_luxe.jpg', icon: Icons.person_outline, eyebrow: u.isGuest ? 'Guest account' : 'My account', tint: const Color(0xFFD4F1F8),
-          trailing: bannerChip(Icons.checkroom, '${s.favorites.length} saved · ${s.orders.length} orders')),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF16131D), Color(0xFF2A2218)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: gold.withValues(alpha: 0.45)),
+          ),
+          child: Row(children: [
+            userAvatar(u, size: 58),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    s.isAdmin
+                        ? 'LUZIGE STUDIO ADMIN'
+                        : (u.isGuest
+                            ? 'GUEST EXPLORER'
+                            : (u.provider == 'google' ? 'SIGNED IN WITH GOOGLE' : 'LUZIGE COUTURE MEMBER')),
+                    style: const TextStyle(color: goldLight, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: display(21, color: Colors.white)),
+                const SizedBox(height: 2),
+                Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 12.5)),
+                const SizedBox(height: 8),
+                Text(
+                  '${s.favorites.length} saved · ${s.orders.length} orders · ${s.profiles.length} fit ${s.profiles.length == 1 ? 'profile' : 'profiles'}',
+                  style: const TextStyle(color: goldLight, fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: GridView.count(
         crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.5,

@@ -1,0 +1,410 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Luzige Fit)
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore
+// (Standard Edition) data structures:
+//
+// Collection: orders/{orderId}
+// Document ID: Order ID (e.g. "LZ-4821" or auto-generated ID)
+// Fields:
+//   - id: string (required, 1..64 chars, immutable) - Display order ID
+//   - outfitName: string (required, 1..200 chars) - Selected look or custom design name
+//   - customerUid: string (required, 1..128 chars, immutable) - Firebase Auth UID of ordering client
+//   - customerName: string (required, 0..120 chars) - Client display name
+//   - customerEmail: string (required, empty or valid email <= 254 chars) - Client email
+//   - fabricChoice: string (required, 1..200 chars) - Chosen fabric option
+//   - fabricNote: string (required, 0..2000 chars) - Additional fabric instructions
+//   - fitProfileLabel: string (required, 1..120 chars) - Fit profile label snapshot
+//   - priceLabel: string (required, 1..80 chars) - Formatted price label
+//   - atelierName: string (required, 1..120 chars) - Assigned atelier name
+//   - atelierLocation: string (required, 1..200 chars) - Atelier location string
+//   - createdAt: string (required, 1..64 chars, immutable) - Formatted creation date
+//   - createdAtMs: int (required, > 0, immutable) - Creation epoch timestamp in ms
+//   - stage: string (required, enum: 'Design selected' | 'Tailor confirmed' | 'In production' | 'Ready for delivery')
+//   - paymentStatus: string (required, enum: 'Deposit pending' | '50% deposit paid' | 'Paid in full')
+//   - isCustomInspiration: bool (required) - Whether order uses custom uploaded/AI design
+//   - isRushOrder: bool (required) - Whether rush tailoring was requested
+//   - image: map (required, keys: asset?, bytes?, url?) - Order cover image (base64 up to Firestore 1MB doc limit)
+//   - measurements: map (required, keys: Chest?, Waist?, Hip?, Shoulder?, Sleeve?, Inseam?, numbers 0..300)
+//   - messages: list (required, max 200 items) - Client/Tailor message thread (may contain base64 images)
+//   - moodboard: list (required, max 20 items) - Attached inspiration photos (may contain base64 images)
+//   - styleAnalysis: map | null (optional) - AI garment analysis snapshot
+//   - eventDate: string | null (optional, <= 64 chars) - Target event date
+//   - appointmentSlot: string | null (optional, <= 200 chars) - Fitting appointment slot
+//   - tailorGuidance: string | null (optional, <= 2000 chars) - Ease/posture/yardage notes
+//   - designSummary: string | null (optional, <= 3000 chars) - Sketchpad & preferences summary
+//
+// Collection: styles/{styleId}
+// Document ID: Style slug or auto-generated ID
+// Fields:
+//   - id: string (required, 1..80 chars, immutable) - Style identifier
+//   - name: string (required, 1..120 chars) - Couture look title
+//   - category: string (required, enum: 'prom' | 'evening' | 'bridal' | 'pageant' | 'cocktail')
+//   - priceNaira: int (required, 0..100000000) - Base price integer
+//   - priceLabel: string (required, 1..80 chars) - Formatted display price
+//   - imageBase64: string | null (optional, <= 1048576 chars) - Base64 encoded look image
+//   - imageUrl: string | null (optional, empty or http(s) URL <= 2048 chars) - Hosted look image URL
+//   - fabric: string (required, 0..200 chars) - Primary fabric description
+//   - leadTime: string (required, 0..100 chars) - Display lead time
+//   - minDays: int (required, 1..365) - Minimum production days
+//   - description: string (required, 0..1500 chars) - Lookbook description
+//   - featured: bool (required) - Whether highlighted in lookbook
+//   - createdAtMs: int (required, > 0, immutable) - Creation epoch timestamp in ms
+//   - createdBy: string (required, 1..254 chars, immutable) - Admin identifier
+//
+// Document: settings/atelier
+// Fields:
+//   - announcement: string (required, 0..300 chars) - Public studio banner message
+//   - turnaround: string (required, 0..120 chars) - Public turnaround estimate
+//   - rushAvailable: bool (required) - Whether rush orders are currently accepted
+//   - updatedAtMs: int (required, > 0) - Last update epoch timestamp in ms
+//   - updatedBy: string (required, 1..254 chars) - Admin who updated settings
+//
+// Collection: admins/{email}
+// Document ID: Admin email address
+// Fields:
+//   - email: string (required, == {email}, valid email <= 254 chars, immutable)
+//   - addedBy: string (required, 1..254 chars) - Admin who granted access
+//   - addedAtMs: int (required, > 0) - Grant epoch timestamp in ms
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return hasVerifiedEmail() &&
+             (request.auth.token.email == 'rdgabmomoh@gmail.com' ||
+              exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isOrderOwner() {
+      return isOwner(resource.data.customerUid);
+    }
+
+    function uidUnchanged() {
+      return request.resource.data.customerUid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return request.resource.data.customerUid == resource.data.customerUid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 2048 &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Allows base64 image strings up to Firestore's 1 MiB document ceiling
+    function isValidOptionalNullableBase64(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= 1048576);
+    }
+
+    function isValidOptionalNullableUrl(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] == '' ||
+             isValidUrl(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Invoked on BOTH create and update)
+    // ===============================================================
+
+    function isValidOrderImage(img) {
+      return img is map &&
+             img.keys().hasOnly(['asset', 'bytes', 'url']) &&
+             isValidOptionalNullableString(img, 'asset', 500) &&
+             isValidOptionalNullableBase64(img, 'bytes') &&
+             isValidOptionalNullableUrl(img, 'url');
+    }
+
+    function isValidMeasurementEntry(m, key) {
+      return !(key in m) || (m[key] is number && m[key] >= 0 && m[key] <= 300);
+    }
+
+    function isValidMeasurements(m) {
+      return m is map &&
+             m.keys().hasOnly(['Chest', 'Waist', 'Hip', 'Shoulder', 'Sleeve', 'Inseam']) &&
+             isValidMeasurementEntry(m, 'Chest') &&
+             isValidMeasurementEntry(m, 'Waist') &&
+             isValidMeasurementEntry(m, 'Hip') &&
+             isValidMeasurementEntry(m, 'Shoulder') &&
+             isValidMeasurementEntry(m, 'Sleeve') &&
+             isValidMeasurementEntry(m, 'Inseam');
+    }
+
+    function isValidStyleAnalysis(sa) {
+      return sa == null ||
+             (sa is map &&
+              sa.keys().hasOnly([
+                'garmentTitle', 'categoryGuess', 'suggestedFabric',
+                'estimatedYards', 'constructionDetails', 'estimatedLeadTime'
+              ]) &&
+              isValidOptionalNullableString(sa, 'garmentTitle', 200) &&
+              isValidOptionalNullableString(sa, 'categoryGuess', 80) &&
+              isValidOptionalNullableString(sa, 'suggestedFabric', 200) &&
+              isValidOptionalNullableString(sa, 'estimatedYards', 120) &&
+              isValidOptionalNullableString(sa, 'estimatedLeadTime', 120) &&
+              (!('constructionDetails' in sa) ||
+               sa.constructionDetails == null ||
+               (sa.constructionDetails is list && sa.constructionDetails.size() <= 30)));
+    }
+
+    function isValidOrderMessage(msg) {
+      return msg is map &&
+             msg.keys().hasOnly(['id', 'sender', 'text', 'timestamp', 'image', 'imageDataUrl']) &&
+             msg.keys().hasAll(['id', 'sender', 'text', 'timestamp']) &&
+             validString(msg.id, 1, 64) &&
+             msg.sender in ['Client', 'Tailor'] &&
+             validString(msg.text, 0, 2000) &&
+             validString(msg.timestamp, 1, 64) &&
+             isValidOptionalNullableBase64(msg, 'image') &&
+             isValidOptionalNullableBase64(msg, 'imageDataUrl');
+    }
+
+    function isValidOrder(data) {
+      return hasOnlyAllowedFields([
+               'id', 'outfitName', 'customerUid', 'customerName', 'customerEmail',
+               'fabricChoice', 'fabricNote', 'fitProfileLabel', 'priceLabel',
+               'atelierName', 'atelierLocation', 'createdAt', 'createdAtMs',
+               'stage', 'paymentStatus', 'isCustomInspiration', 'isRushOrder',
+               'image', 'measurements', 'messages', 'moodboard',
+               'styleAnalysis', 'eventDate', 'appointmentSlot', 'tailorGuidance', 'designSummary'
+             ]) &&
+             hasRequiredFields([
+               'id', 'outfitName', 'customerUid', 'customerName', 'customerEmail',
+               'fabricChoice', 'fabricNote', 'fitProfileLabel', 'priceLabel',
+               'atelierName', 'atelierLocation', 'createdAt', 'createdAtMs',
+               'stage', 'paymentStatus', 'isCustomInspiration', 'isRushOrder',
+               'image', 'measurements', 'messages', 'moodboard'
+             ]) &&
+             validString(data.id, 1, 64) &&
+             validString(data.outfitName, 1, 200) &&
+             validString(data.customerUid, 1, 128) &&
+             validString(data.customerName, 0, 120) &&
+             data.customerEmail is string &&
+             data.customerEmail.size() <= 254 &&
+             (data.customerEmail == '' || isValidEmail(data.customerEmail)) &&
+             validString(data.fabricChoice, 1, 200) &&
+             validString(data.fabricNote, 0, 2000) &&
+             validString(data.fitProfileLabel, 1, 120) &&
+             validString(data.priceLabel, 1, 80) &&
+             validString(data.atelierName, 1, 120) &&
+             validString(data.atelierLocation, 1, 200) &&
+             validString(data.createdAt, 1, 64) &&
+             data.createdAtMs is int && data.createdAtMs > 0 &&
+             data.stage in [
+               'Design selected',
+               'Tailor confirmed',
+               'In production',
+               'Ready for delivery'
+             ] &&
+             data.paymentStatus in [
+               'Deposit pending',
+               '50% deposit paid',
+               'Paid in full'
+             ] &&
+             data.isCustomInspiration is bool &&
+             data.isRushOrder is bool &&
+             isValidOrderImage(data.image) &&
+             isValidMeasurements(data.measurements) &&
+             data.messages is list && data.messages.size() <= 200 &&
+             data.moodboard is list && data.moodboard.size() <= 20 &&
+             (!('styleAnalysis' in data) || isValidStyleAnalysis(data.styleAnalysis)) &&
+             isValidOptionalNullableString(data, 'eventDate', 64) &&
+             isValidOptionalNullableString(data, 'appointmentSlot', 200) &&
+             isValidOptionalNullableString(data, 'tailorGuidance', 2000) &&
+             isValidOptionalNullableString(data, 'designSummary', 3000);
+    }
+
+    function isValidCustomerMessageUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages']) &&
+             request.resource.data.messages is list &&
+             request.resource.data.messages.size() >= resource.data.messages.size() &&
+             (
+               (request.resource.data.messages.size() == resource.data.messages.size() &&
+                request.resource.data.messages == resource.data.messages) ||
+               (request.resource.data.messages.size() > resource.data.messages.size() &&
+                isValidOrderMessage(request.resource.data.messages[request.resource.data.messages.size() - 1]) &&
+                request.resource.data.messages[request.resource.data.messages.size() - 1].sender == 'Client')
+             );
+    }
+
+    function isValidStyle(data) {
+      return hasOnlyAllowedFields([
+               'id', 'name', 'category', 'priceNaira', 'priceLabel',
+               'imageBase64', 'imageUrl', 'fabric', 'leadTime', 'minDays',
+               'description', 'featured', 'createdAtMs', 'createdBy'
+             ]) &&
+             hasRequiredFields([
+               'id', 'name', 'category', 'priceNaira', 'priceLabel',
+               'fabric', 'leadTime', 'minDays', 'description',
+               'featured', 'createdAtMs', 'createdBy'
+             ]) &&
+             validString(data.id, 1, 80) &&
+             validString(data.name, 1, 120) &&
+             data.category in ['prom', 'evening', 'bridal', 'pageant', 'cocktail'] &&
+             data.priceNaira is int && data.priceNaira >= 0 && data.priceNaira <= 100000000 &&
+             validString(data.priceLabel, 1, 80) &&
+             isValidOptionalNullableBase64(data, 'imageBase64') &&
+             isValidOptionalNullableUrl(data, 'imageUrl') &&
+             validString(data.fabric, 0, 200) &&
+             validString(data.leadTime, 0, 100) &&
+             data.minDays is int && data.minDays >= 1 && data.minDays <= 365 &&
+             validString(data.description, 0, 1500) &&
+             data.featured is bool &&
+             data.createdAtMs is int && data.createdAtMs > 0 &&
+             validString(data.createdBy, 1, 254);
+    }
+
+    function isValidAtelierSettings(data) {
+      return hasOnlyAllowedFields([
+               'announcement', 'turnaround', 'rushAvailable', 'updatedAtMs', 'updatedBy'
+             ]) &&
+             hasRequiredFields([
+               'announcement', 'turnaround', 'rushAvailable', 'updatedAtMs', 'updatedBy'
+             ]) &&
+             validString(data.announcement, 0, 300) &&
+             validString(data.turnaround, 0, 120) &&
+             data.rushAvailable is bool &&
+             data.updatedAtMs is int && data.updatedAtMs > 0 &&
+             validString(data.updatedBy, 1, 254);
+    }
+
+    function isValidAdminDoc(data, emailId) {
+      return hasOnlyAllowedFields(['email', 'addedBy', 'addedAtMs']) &&
+             hasRequiredFields(['email', 'addedBy', 'addedAtMs']) &&
+             data.email == emailId &&
+             isValidEmail(data.email) &&
+             validString(data.addedBy, 1, 254) &&
+             data.addedAtMs is int && data.addedAtMs > 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Bespoke tailoring orders (PII & measurements restricted to owner and admins)
+    match /orders/{orderId} {
+      allow read: if isAdmin() || isOrderOwner();
+
+      allow create: if isAuthenticated() &&
+                       isValidOrder(request.resource.data) &&
+                       uidUnchanged() &&
+                       request.resource.data.stage == 'Design selected' &&
+                       request.resource.data.paymentStatus == 'Deposit pending';
+
+      allow update: if isValidOrder(request.resource.data) &&
+                       uidNotModified() &&
+                       (
+                         (isAdmin() &&
+                          areImmutableFieldsUnchanged(['id', 'customerUid', 'createdAt', 'createdAtMs'])) ||
+                         (isOrderOwner() && isValidCustomerMessageUpdate())
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // Public lookbook couture styles (admin-managed)
+    match /styles/{styleId} {
+      allow read: if true;
+
+      allow create: if isAdmin() && isValidStyle(request.resource.data);
+
+      allow update: if isAdmin() &&
+                       isValidStyle(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAtMs', 'createdBy']);
+
+      allow delete: if isAdmin();
+    }
+
+    // Public studio announcement & turnaround settings (admin-managed, non-deletable)
+    match /settings/atelier {
+      allow read: if true;
+
+      allow create: if isAdmin() && isValidAtelierSettings(request.resource.data);
+
+      allow update: if isAdmin() && isValidAtelierSettings(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // Admin allowlist documents keyed by email address
+    match /admins/{email} {
+      allow read: if isAdmin() ||
+                     (isAuthenticated() &&
+                      'email' in request.auth.token &&
+                      request.auth.token.email == email);
+
+      allow create: if isAdmin() && isValidAdminDoc(request.resource.data, email);
+
+      allow update: if isAdmin() &&
+                       isValidAdminDoc(request.resource.data, email) &&
+                       areImmutableFieldsUnchanged(['email']);
+
+      allow delete: if isAdmin() && email != 'rdgabmomoh@gmail.com';
+    }
+
+    // Default deny for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -13,11 +13,17 @@ const categoryLabel = {
   OutfitCategory.cocktail: 'Cocktail',
 };
 
+const primaryAdminEmail = 'rdgabmomoh@gmail.com';
+
 class Outfit {
   final String id, name, priceLabel, image, fabric, leadTime, description;
   final OutfitCategory category;
-  final int priceNaira, minDays, tint;
+  final int priceNaira, minDays, tint, createdAtMs;
   final double aspect; // width / height
+  final Uint8List? imageBytes;
+  final String? imageUrl;
+  final bool isAdminStyle, featured;
+
   const Outfit({
     required this.id,
     required this.name,
@@ -31,7 +37,86 @@ class Outfit {
     required this.leadTime,
     required this.minDays,
     required this.description,
+    this.imageBytes,
+    this.imageUrl,
+    this.isAdminStyle = false,
+    this.featured = false,
+    this.createdAtMs = 0,
   });
+
+  factory Outfit.fromFirestore(Map<String, dynamic> j) {
+    final catName = '${j['category'] ?? 'prom'}'.toLowerCase();
+    final cat = OutfitCategory.values.firstWhere((c) => c.name == catName, orElse: () => OutfitCategory.prom);
+    final b64 = j['imageBase64'] as String?;
+    return Outfit(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? 'Couture Style'}',
+      category: cat,
+      priceNaira: (j['priceNaira'] as num?)?.toInt() ?? 500,
+      priceLabel: '${j['priceLabel'] ?? 'From \$500'}',
+      image: heroImage,
+      tint: 0xFFFBF7EE,
+      aspect: 3 / 4,
+      fabric: '${j['fabric'] ?? 'Bespoke Couture Fabric'}',
+      leadTime: '${j['leadTime'] ?? '3–4 weeks'}',
+      minDays: (j['minDays'] as num?)?.toInt() ?? 21,
+      description: '${j['description'] ?? ''}',
+      imageBytes: (b64 != null && b64.isNotEmpty) ? base64Decode(b64) : null,
+      imageUrl: j['imageUrl'] as String?,
+      isAdminStyle: true,
+      featured: j['featured'] == true,
+      createdAtMs: (j['createdAtMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toFirestore({required String createdBy}) => {
+        'id': id,
+        'name': name,
+        'category': category.name,
+        'priceNaira': priceNaira,
+        'priceLabel': priceLabel,
+        'imageBase64': imageBytes == null ? null : base64Encode(imageBytes!),
+        'imageUrl': imageUrl,
+        'fabric': fabric,
+        'leadTime': leadTime,
+        'minDays': minDays,
+        'description': description,
+        'featured': featured,
+        'createdAtMs': createdAtMs,
+        'createdBy': createdBy,
+      };
+}
+
+class AtelierSettings {
+  final String announcement;
+  final String turnaround;
+  final bool rushAvailable;
+  final int updatedAtMs;
+  final String updatedBy;
+
+  const AtelierSettings({
+    this.announcement = '',
+    this.turnaround = '3–4 weeks (Rush 14 days available)',
+    this.rushAvailable = true,
+    this.updatedAtMs = 0,
+    this.updatedBy = '',
+  });
+
+  factory AtelierSettings.fromFirestore(Map<String, dynamic> j) => AtelierSettings(
+        announcement: '${j['announcement'] ?? ''}',
+        turnaround: '${j['turnaround'] ?? '3–4 weeks (Rush 14 days available)'}',
+        rushAvailable: j['rushAvailable'] != false,
+        updatedAtMs: (j['updatedAtMs'] as num?)?.toInt() ?? 0,
+        updatedBy: '${j['updatedBy'] ?? ''}',
+      );
+
+  Map<String, dynamic> toFirestore() => {
+        'announcement': announcement,
+        'turnaround': turnaround,
+        'rushAvailable': rushAvailable,
+        'updatedAtMs': updatedAtMs,
+        'updatedBy': updatedBy,
+      };
 }
 
 class Atelier {
@@ -179,6 +264,7 @@ class StyleAnalysis {
 class GalleryItem {
   final String id, prompt, timestamp;
   final String? imageAsset, imageUrl;
+  final Uint8List? imageBytes;
   int likes;
   bool saved;
   GalleryItem({
@@ -187,6 +273,7 @@ class GalleryItem {
     required this.timestamp,
     this.imageAsset,
     this.imageUrl,
+    this.imageBytes,
     this.likes = 1,
     this.saved = false,
   });
@@ -214,7 +301,8 @@ class PreselectedGalleryDesign {
   final String prompt;
   final String? imageAsset;
   final String? imageUrl;
-  const PreselectedGalleryDesign({required this.prompt, this.imageAsset, this.imageUrl});
+  final Uint8List? imageBytes;
+  const PreselectedGalleryDesign({required this.prompt, this.imageAsset, this.imageUrl, this.imageBytes});
 }
 
 class SketchStroke {
@@ -360,6 +448,8 @@ class OrderImage {
 
 class TailoringOrder {
   final String id, outfitName, atelierName, atelierLocation, priceLabel, createdAt, fabricChoice, fabricNote, fitProfileLabel;
+  final String customerUid, customerName, customerEmail;
+  final int createdAtMs;
   final OrderImage image;
   final bool isCustomInspiration, isRushOrder;
   final StyleAnalysis? styleAnalysis;
@@ -371,6 +461,10 @@ class TailoringOrder {
 
   TailoringOrder({
     required this.id,
+    this.customerUid = '',
+    this.customerName = 'Luzige Client',
+    this.customerEmail = '',
+    int? createdAtMs,
     required this.outfitName,
     required this.image,
     required this.isCustomInspiration,
@@ -392,36 +486,45 @@ class TailoringOrder {
     this.designSummary,
     List<MoodboardPhoto>? moodboard,
     List<OrderMessage>? messages,
-  })  : moodboard = moodboard ?? [],
+  })  : createdAtMs = createdAtMs ?? DateTime.now().millisecondsSinceEpoch,
+        moodboard = moodboard ?? [],
         messages = messages ?? [];
 
   factory TailoringOrder.fromJson(Map j) => TailoringOrder(
         id: j['id'],
+        customerUid: '${j['customerUid'] ?? ''}',
+        customerName: '${j['customerName'] ?? 'Luzige Client'}',
+        customerEmail: '${j['customerEmail'] ?? ''}',
+        createdAtMs: (j['createdAtMs'] as num?)?.toInt() ?? 0,
         outfitName: j['outfitName'],
-        image: OrderImage.fromJson(j['image']),
+        image: OrderImage.fromJson(j['image'] ?? {}),
         isCustomInspiration: j['isCustomInspiration'] ?? false,
         styleAnalysis: j['styleAnalysis'] == null ? null : StyleAnalysis.fromJson(j['styleAnalysis']),
-        atelierName: j['atelierName'],
-        atelierLocation: j['atelierLocation'],
-        priceLabel: j['priceLabel'],
-        stage: j['stage'],
-        paymentStatus: j['paymentStatus'],
-        createdAt: j['createdAt'],
+        atelierName: j['atelierName'] ?? houseAtelier.name,
+        atelierLocation: j['atelierLocation'] ?? houseAtelier.location,
+        priceLabel: j['priceLabel'] ?? '',
+        stage: j['stage'] ?? orderStages.first,
+        paymentStatus: j['paymentStatus'] ?? paymentOptions.first,
+        createdAt: j['createdAt'] ?? '',
         eventDate: j['eventDate'],
         isRushOrder: j['isRushOrder'] ?? false,
         appointmentSlot: j['appointmentSlot'],
-        fabricChoice: j['fabricChoice'],
-        fabricNote: j['fabricNote'],
-        fitProfileLabel: j['fitProfileLabel'],
+        fabricChoice: j['fabricChoice'] ?? '',
+        fabricNote: j['fabricNote'] ?? '',
+        fitProfileLabel: j['fitProfileLabel'] ?? '',
         measurements: _measures(j['measurements']),
         tailorGuidance: j['tailorGuidance'],
         designSummary: j['designSummary'],
         moodboard: [for (final m in (j['moodboard'] as List? ?? [])) MoodboardPhoto.fromJson(m as Map)],
-        messages: [for (final m in (j['messages'] as List? ?? [])) OrderMessage.fromJson(m)],
+        messages: [for (final m in (j['messages'] as List? ?? [])) OrderMessage.fromJson(m as Map)],
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'customerUid': customerUid,
+        'customerName': customerName,
+        'customerEmail': customerEmail,
+        'createdAtMs': createdAtMs,
         'outfitName': outfitName,
         'image': image.toJson(),
         'isCustomInspiration': isCustomInspiration,
@@ -449,9 +552,45 @@ class TailoringOrder {
 class UserAccount {
   final String name, email;
   final bool isGuest;
-  const UserAccount(this.name, this.email, {this.isGuest = false});
-  factory UserAccount.fromJson(Map j) => UserAccount(j['name'], j['email'], isGuest: j['isGuest'] ?? false);
-  Map<String, dynamic> toJson() => {'name': name, 'email': email, 'isGuest': isGuest};
+  final String? photoUrl;
+  final String provider; // 'google' | 'email' | 'guest'
+
+  const UserAccount(
+    this.name,
+    this.email, {
+    this.isGuest = false,
+    this.photoUrl,
+    this.provider = 'email',
+  });
+
+  String get firstName {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'there';
+    return trimmed.split(RegExp(r'\s+')).first;
+  }
+
+  String get initials {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'L';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  factory UserAccount.fromJson(Map j) => UserAccount(
+        j['name'] ?? 'Atelier Guest',
+        j['email'] ?? '',
+        isGuest: j['isGuest'] ?? false,
+        photoUrl: j['photoUrl'] as String?,
+        provider: '${j['provider'] ?? (j['isGuest'] == true ? 'guest' : 'email')}',
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'email': email,
+        'isGuest': isGuest,
+        'photoUrl': photoUrl,
+        'provider': provider,
+      };
 }
 
 // ---- Luzige Couture US Prom & Gala Catalog ----
