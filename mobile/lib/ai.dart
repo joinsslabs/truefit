@@ -74,3 +74,46 @@ Future<Uint8List> generateGownImage({
   if (b64.isEmpty) throw AiError('The AI studio did not return an image. Please try again.');
   return base64Decode(b64);
 }
+
+class SketchCoutureResult {
+  final Uint8List imageBytes;
+  final String gownTitle;
+  final String tailorBrief;
+  final String suggestedFabric;
+  final List<String> suggestedTags;
+
+  const SketchCoutureResult({
+    required this.imageBytes,
+    required this.gownTitle,
+    required this.tailorBrief,
+    required this.suggestedFabric,
+    required this.suggestedTags,
+  });
+}
+
+Future<SketchCoutureResult> sketchToCouture({
+  Uint8List? sketchPng,
+  required String mannequinGuide,
+  String prompt = '',
+  List<String> likes = const [],
+  List<String> dislikes = const [],
+  String notes = '',
+}) async {
+  final j = await _post('/api/sketch-to-couture', {
+    if (sketchPng != null) 'sketchBase64': base64Encode(sketchPng),
+    'mannequinGuide': mannequinGuide,
+    'prompt': prompt,
+    'likes': likes,
+    'dislikes': dislikes,
+    'notes': notes,
+  });
+  final b64 = '${j['imageBase64'] ?? ''}';
+  if (b64.isEmpty) throw AiError('The AI studio did not return a rendered gown. Please try again.');
+  return SketchCoutureResult(
+    imageBytes: base64Decode(b64),
+    gownTitle: '${j['gownTitle'] ?? 'Bespoke Couture Gown'}',
+    tailorBrief: '${j['tailorBrief'] ?? ''}',
+    suggestedFabric: '${j['suggestedFabric'] ?? 'Silk Satin & Beaded Organza'}',
+    suggestedTags: [for (final t in (j['suggestedTags'] as List? ?? const [])) '$t'],
+  );
+}

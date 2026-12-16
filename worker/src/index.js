@@ -32,6 +32,18 @@ const STYLE_SCHEMA = {
   required: STYLE_FIELDS,
 };
 
+const SKETCH_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    gownTitle: STR,
+    renderPrompt: STR,
+    tailorBrief: STR,
+    suggestedFabric: STR,
+    suggestedTags: { type: "ARRAY", items: STR },
+  },
+  required: ["gownTitle", "renderPrompt", "tailorBrief", "suggestedFabric", "suggestedTags"],
+};
+
 function cors(env, request) {
   const allowed = (env.ALLOWED_ORIGINS || "*").split(",").map((o) => o.trim());
   const origin = request.headers.get("Origin");
@@ -208,6 +220,77 @@ async function generateGown(env, body) {
   throw err;
 }
 
+async function sketchToCouture(env, body) {
+  const sketchBase64 = String(body?.sketchBase64 || "").trim();
+  const mannequinGuide = String(body?.mannequinGuide || "gown").trim();
+  const promptNote = String(body?.prompt || "").trim();
+  const likes = Array.isArray(body?.likes) ? body.likes.map((x) => String(x)).filter(Boolean) : [];
+  const dislikes = Array.isArray(body?.dislikes) ? body.dislikes.map((x) => String(x)).filter(Boolean) : [];
+  const notes = String(body?.notes || "").trim();
+
+  if (!sketchBase64 && !promptNote && likes.length === 0) {
+    const e = new Error("Draw a quick sketch, pick a stamp, or describe your gown idea first.");
+    e.status = 400;
+    throw e;
+  }
+
+  let analysis = {
+    gownTitle: promptNote ? promptNote.slice(0, 60) : `Bespoke ${mannequinGuide === "mermaid" ? "Mermaid" : "Prom"} Couture Gown`,
+    renderPrompt: [
+      promptNote || `Luxury custom ${mannequinGuide === "mermaid" ? "mermaid" : "ballgown"} prom couture dress`,
+      likes.length ? `featuring ${likes.join(", ")}` : "",
+      dislikes.length ? `strictly avoiding ${dislikes.join(", ")}` : "",
+      notes ? `additional details: ${notes}` : "",
+    ].filter(Boolean).join(", "),
+    tailorBrief: [
+      `Silhouette based on ${mannequinGuide} mannequin sketch.`,
+      likes.length ? `Key details: ${likes.join(", ")}.` : "",
+      dislikes.length ? `Avoid: ${dislikes.join(", ")}.` : "",
+      notes ? `Client notes: ${notes}` : "",
+    ].filter(Boolean).join(" "),
+    suggestedFabric: "Silk Satin & Hand-Beaded Organza",
+    suggestedTags: likes.slice(0, 4),
+  };
+
+  if (env.GEMINI_API_KEY) {
+    try {
+      const parts = [];
+      if (sketchBase64) parts.push(image(sketchBase64, "image/png"));
+      parts.push({
+        text: [
+          "You are a senior haute couture fashion illustrator & master tailor for Luzige Couture.",
+          sketchBase64
+            ? "Carefully inspect the attached hand-drawn gown sketch (drawn over a faint mannequin guide). Identify the exact colors drawn, neckline shape, sleeve/strap design, bodice structure, waist accent, leg slit, skirt silhouette, and train."
+            : "Create a bespoke couture design specification from the client's brief below.",
+          `Mannequin template: ${mannequinGuide}.`,
+          promptNote ? `Client sketch idea: ${promptNote}` : "",
+          likes.length ? `Client loves: ${likes.join(", ")}` : "",
+          dislikes.length ? `Client wants to avoid: ${dislikes.join(", ")}` : "",
+          notes ? `Extra client notes: ${notes}` : "",
+          "Return: (1) gownTitle: short glamorous 3-7 word couture name; (2) renderPrompt: vivid single-paragraph English fashion photography prompt that faithfully translates the EXACT colors, neckline, silhouette, slit, sleeves, and embellishments from the sketch into a photorealistic full-length couture gown; (3) tailorBrief: concise 2-3 sentence master tailor construction brief; (4) suggestedFabric: ideal luxury fabric; (5) suggestedTags: 3-5 short style tags.",
+        ].filter(Boolean).join("\n"),
+      });
+      analysis = await gemini(
+        env,
+        parts,
+        "Translate rough fashion sketches into faithful, breathtaking haute couture descriptions and tailor briefs. Always honor the colors and shapes visible in the sketch.",
+        SKETCH_SCHEMA
+      );
+    } catch (_) {
+      // Fall back gracefully to structured brief so Flux still renders reliably
+    }
+  }
+
+  const rendered = await generateGown(env, { prompt: analysis.renderPrompt });
+  return {
+    ...rendered,
+    gownTitle: analysis.gownTitle,
+    tailorBrief: analysis.tailorBrief,
+    suggestedFabric: analysis.suggestedFabric,
+    suggestedTags: analysis.suggestedTags || [],
+  };
+}
+
 export default {
   async fetch(request, env) {
     const h = cors(env, request);
@@ -223,6 +306,7 @@ export default {
       "/api/fit-analyze": fitAnalyze,
       "/api/style-analyze": styleAnalyze,
       "/api/generate-gown": generateGown,
+      "/api/sketch-to-couture": sketchToCouture,
     }[pathname];
     if (!route) return json({ error: "Not found" }, 404, h);
     if (request.method !== "POST") return json({ error: "Use POST." }, 405, h);
