@@ -25,9 +25,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (s.orders.isNotEmpty) {
       final latest = s.orders.first;
       personalLine = 'Your ${latest.outfitName} is currently "${latest.stage}".';
-    } else if (s.designPrefs.hasAny || s.favorites.isNotEmpty) {
+    } else if (s.designPrefs.hasAny || s.totalSavedCount > 0) {
       final bits = <String>[
-        if (s.favorites.isNotEmpty) '${s.favorites.length} saved ${s.favorites.length == 1 ? 'look' : 'looks'}',
+        if (s.totalSavedCount > 0) '${s.totalSavedCount} saved ${s.totalSavedCount == 1 ? 'look' : 'looks'}',
         if (s.designPrefs.hasAny) 'your sketch & preferences',
       ];
       personalLine = 'Ready whenever you are — ${bits.join(' and ')} saved to your atelier.';
@@ -65,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 6, children: [
             _personalPill(Icons.straighten, s.activeProfile.label, () => s.go(AppTab.studio)),
-            if (s.favorites.isNotEmpty) _personalPill(Icons.favorite, '${s.favorites.length} saved', () => s.go(AppTab.saved)),
+            if (s.totalSavedCount > 0) _personalPill(Icons.favorite, '${s.totalSavedCount} saved', () => s.go(AppTab.saved)),
             if (s.orders.isNotEmpty) _personalPill(Icons.shopping_bag_outlined, '${s.orders.length} ${s.orders.length == 1 ? 'order' : 'orders'}', () => s.go(AppTab.orders)),
             if (s.designPrefs.hasAny) _personalPill(Icons.brush, 'Design brief saved', s.openSketchpad),
           ]),

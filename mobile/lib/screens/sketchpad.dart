@@ -892,27 +892,30 @@ class _SketchpadScreenState extends State<SketchpadScreen> {
                       ),
                       onPressed: () {
                         final res = _aiResult!;
-                        s.addGalleryItem(GalleryItem(
+                        s.saveAiDesignToProfile(GalleryItem(
                           id: 'gen-${DateTime.now().millisecondsSinceEpoch}',
                           prompt: res.gownTitle,
                           imageBytes: res.imageBytes,
-                          timestamp: 'From AI Sketchpad',
+                          timestamp: 'Saved from AI Sketchpad',
+                          saved: true,
                         ));
-                        s.notify('Saved "${res.gownTitle}" to your AI Studio Gallery!');
                       },
-                      icon: const Icon(Icons.collections_outlined, size: 16),
-                      label: const Text('Save to Gallery'),
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 16),
+                      label: const Text('Save to Profile'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: goldLight,
-                      side: BorderSide(color: gold.withValues(alpha: 0.45)),
+                      foregroundColor: const Color(0xFFFF8A9B),
+                      side: const BorderSide(color: Color(0x66E11D48)),
                     ),
-                    onPressed: () => _applyAiBriefToPrefs(s, _aiResult!),
-                    icon: const Icon(Icons.note_add_outlined, size: 16),
-                    label: const Text('Add Brief'),
+                    onPressed: () {
+                      setState(() => _aiResult = null);
+                      s.notify('AI sketch render discarded.');
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: const Text('Discard'),
                   ),
                 ]),
               ]),

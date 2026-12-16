@@ -10,15 +10,76 @@ class SavedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final saved = s.allOutfits.where((o) => s.favorites.contains(o.id)).toList();
+    final savedOutfits = s.allOutfits.where((o) => s.favorites.contains(o.id)).toList();
+    final savedAi = s.savedAiDesigns;
+    final total = savedOutfits.length + savedAi.length;
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      pageHeader('Saved Looks', 'Styles you love, ready to commission.',
-          image: 'assets/images/prom_royal_champagne.jpg', icon: Icons.favorite_border, eyebrow: 'Your lookbook', tint: const Color(0xFFFFE4EF),
-          trailing: bannerChip(Icons.favorite, '${saved.length} saved')),
-      if (saved.isEmpty)
-        _empty(Icons.favorite_border, 'No saved looks yet', 'Explore the lookbook and tap the heart on any design you love.', 'Browse Lookbook', () => s.go(AppTab.home))
-      else
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: LookbookGrid(items: saved)),
+      pageHeader('Saved Looks', 'Your saved couture styles & AI designs, ready to order.',
+          image: 'assets/images/prom_royal_champagne.jpg', icon: Icons.favorite_border, eyebrow: 'Your profile collection', tint: const Color(0xFFFFE4EF),
+          trailing: bannerChip(Icons.favorite, '$total saved')),
+      if (total == 0)
+        _empty(Icons.favorite_border, 'No saved looks yet', 'Save lookbook dresses or AI Studio renders to build your personal prom collection.', 'Open AI Studio', () => s.go(AppTab.gallery))
+      else ...[
+        if (savedAi.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Row(children: [
+              Expanded(child: Text('Saved AI Designs (${savedAi.length})', style: display(19))),
+              TextButton(onPressed: () => s.go(AppTab.gallery), child: const Text('AI Studio')),
+            ]),
+          ),
+          for (final g in savedAi)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: card(
+                padding: EdgeInsets.zero,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (g.imageBytes != null || g.imageAsset != null || (g.imageUrl?.isNotEmpty ?? false))
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                      child: AspectRatio(
+                        aspectRatio: 4 / 5,
+                        child: orderImage(OrderImage(bytes: g.imageBytes, asset: g.imageAsset, url: g.imageUrl)),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(g.timestamp.toUpperCase(), style: eyebrow),
+                      const SizedBox(height: 4),
+                      Text(g.prompt, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: dark, height: 1.35)),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: dark, foregroundColor: goldLight),
+                            onPressed: () => s.orderGalleryDesign(g),
+                            icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                            label: const Text('Order This Dress'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(foregroundColor: rose, side: BorderSide(color: rose.withValues(alpha: 0.4))),
+                          onPressed: () => s.removeGalleryItem(g.id),
+                          icon: const Icon(Icons.delete_outline, size: 17),
+                          label: const Text('Discard'),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+        ],
+        if (savedOutfits.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: Text('Saved Lookbook Styles (${savedOutfits.length})', style: display(19)),
+          ),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: LookbookGrid(items: savedOutfits)),
+        ],
+      ],
     ]);
   }
 }
@@ -175,7 +236,7 @@ class ProfileScreen extends StatelessWidget {
         (Icons.admin_panel_settings, 'Admin Studio Portal', '${s.orders.length} orders · Upload styles & settings', () => s.go(AppTab.tailorDesk)),
       (Icons.auto_awesome_outlined, 'AI Studio Gallery', 'Generate custom prom gowns', () => s.go(AppTab.gallery)),
       (Icons.brush_outlined, 'Sketchpad & Moodboard', s.designPrefs.hasAny ? 'Design brief saved' : 'Draw & add preferences', s.openSketchpad),
-      (Icons.favorite_border, 'Saved Looks', n(s.favorites.length, 'saved design', 'saved designs'), () => s.go(AppTab.saved)),
+      (Icons.favorite_border, 'Saved Looks', n(s.totalSavedCount, 'saved design', 'saved designs'), () => s.go(AppTab.saved)),
       (Icons.straighten, 'My Fit Profiles', n(s.profiles.length, 'profile saved', 'profiles saved'), () => s.go(AppTab.studio)),
       (Icons.shopping_bag_outlined, 'My Orders', n(s.orders.length, 'custom order', 'custom orders'), () => s.go(AppTab.orders)),
       (Icons.storefront_outlined, 'Book a Fitting', 'Pick a style, fabric and date', () => s.go(AppTab.book)),
@@ -231,7 +292,7 @@ class ProfileScreen extends StatelessWidget {
                 Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 12.5)),
                 const SizedBox(height: 8),
                 Text(
-                  '${s.favorites.length} saved · ${s.orders.length} orders · ${s.profiles.length} fit ${s.profiles.length == 1 ? 'profile' : 'profiles'}',
+                  '${s.totalSavedCount} saved · ${s.orders.length} orders · ${s.profiles.length} fit ${s.profiles.length == 1 ? 'profile' : 'profiles'}',
                   style: const TextStyle(color: goldLight, fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
               ]),

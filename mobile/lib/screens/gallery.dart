@@ -228,7 +228,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         Image.memory(item.imageBytes!, fit: BoxFit.cover, alignment: Alignment.topCenter)
                       else if (item.imageAsset != null)
                         Image.asset(item.imageAsset!, fit: BoxFit.cover, alignment: Alignment.topCenter)
-                      else if (item.imageUrl != null)
+                      else if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
                         Image.network(
                           item.imageUrl!,
                           fit: BoxFit.cover,
@@ -248,10 +248,26 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               const Icon(Icons.auto_awesome, color: gold, size: 36),
                               const SizedBox(height: 10),
                               Text(item.prompt, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 6),
-                              Text('Tap Order below to send this concept to Luzige Couture.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12)),
                             ]),
                           ),
+                        )
+                      else
+                        Container(
+                          color: const Color(0xFF1A1724),
+                          padding: const EdgeInsets.all(24),
+                          alignment: Alignment.center,
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.auto_awesome, color: gold, size: 36),
+                            const SizedBox(height: 10),
+                            Text(item.prompt, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: const Color(0xFF14121A)),
+                              onPressed: _generating ? null : () => _generate(s, item.prompt),
+                              icon: const Icon(Icons.refresh, size: 17),
+                              label: const Text('Re-render Gown'),
+                            ),
+                          ]),
                         ),
                       Positioned(
                         top: 10,
@@ -307,33 +323,45 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(item.prompt, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: dark, height: 1.35)),
                     const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(46),
-                            backgroundColor: dark,
-                            foregroundColor: goldLight,
-                          ),
-                          onPressed: () => s.orderGalleryDesign(item),
-                          icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                          label: const Text('Order This Custom Dress'),
-                        ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        backgroundColor: dark,
+                        foregroundColor: goldLight,
                       ),
-                      if (isGenerated) ...[
+                      onPressed: () => s.orderGalleryDesign(item),
+                      icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                      label: const Text('Order This Custom Dress'),
+                    ),
+                    if (isGenerated) ...[
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 42),
+                              backgroundColor: item.saved ? lavender.withValues(alpha: 0.65) : Colors.white,
+                              foregroundColor: item.saved ? purple : dark,
+                              side: BorderSide(color: item.saved ? purple : line),
+                            ),
+                            onPressed: () => setState(() => s.toggleGalleryLike(item)),
+                            icon: Icon(item.saved ? Icons.bookmark : Icons.bookmark_border, size: 17),
+                            label: Text(item.saved ? 'Saved to Profile' : 'Save to Profile'),
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 46),
+                            minimumSize: const Size(0, 42),
                             foregroundColor: rose,
                             side: BorderSide(color: rose.withValues(alpha: 0.4)),
                           ),
                           onPressed: () => s.removeGalleryItem(item.id),
-                          icon: const Icon(Icons.delete_outline, size: 18),
+                          icon: const Icon(Icons.delete_outline, size: 17),
                           label: const Text('Discard'),
                         ),
-                      ],
-                    ]),
+                      ]),
+                    ],
                   ]),
                 ),
               ]),

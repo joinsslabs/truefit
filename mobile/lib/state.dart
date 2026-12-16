@@ -215,12 +215,28 @@ class AppState extends ChangeNotifier {
       final mergedPrefs = (!cloud.designPrefs.hasAny && designPrefs.hasAny) ? designPrefs : cloud.designPrefs;
       if (!cloud.designPrefs.hasAny && designPrefs.hasAny) mergedBack = true;
 
-      // Merge AI gallery renders by ID (ignoring any legacy Pollinations URLs)
+      // Merge AI gallery renders by ID (ignoring any legacy Pollinations URLs, preserving in-memory imageBytes)
+      final localById = {for (final x in generatedGallery) x.id: x};
       final seenGal = <String>{};
       final mergedGal = <GalleryItem>[];
       for (final item in [...cloud.generatedGallery, ...generatedGallery]) {
         if ((item.imageUrl ?? '').contains('pollinations.ai')) continue;
-        if (seenGal.add(item.id)) mergedGal.add(item);
+        if (!seenGal.add(item.id)) continue;
+        final local = localById[item.id];
+        if (item.imageBytes == null && local?.imageBytes != null) {
+          mergedGal.add(GalleryItem(
+            id: item.id,
+            prompt: item.prompt,
+            timestamp: item.timestamp,
+            imageAsset: item.imageAsset,
+            imageUrl: item.imageUrl,
+            imageBytes: local!.imageBytes,
+            likes: item.likes,
+            saved: item.saved,
+          ));
+        } else {
+          mergedGal.add(item);
+        }
       }
       if (mergedGal.length > 24) mergedGal.removeRange(24, mergedGal.length);
       if (mergedGal.length != cloud.generatedGallery.length) mergedBack = true;
@@ -248,7 +264,23 @@ class AppState extends ChangeNotifier {
     if (cloud.profiles.isNotEmpty) profiles = List<FitProfile>.from(cloud.profiles);
     activeProfileId = profiles.any((p) => p.id == cloud.activeProfileId) ? cloud.activeProfileId : profiles.first.id;
     designPrefs = cloud.designPrefs;
-    generatedGallery = List<GalleryItem>.from(cloud.generatedGallery);
+    final prevGalById = {for (final x in generatedGallery) x.id: x};
+    generatedGallery = [
+      for (final item in cloud.generatedGallery)
+        if (!(item.imageUrl ?? '').contains('pollinations.ai'))
+          (item.imageBytes == null && prevGalById[item.id]?.imageBytes != null)
+              ? GalleryItem(
+                  id: item.id,
+                  prompt: item.prompt,
+                  timestamp: item.timestamp,
+                  imageAsset: item.imageAsset,
+                  imageUrl: item.imageUrl,
+                  imageBytes: prevGalById[item.id]!.imageBytes,
+                  likes: item.likes,
+                  saved: item.saved,
+                )
+              : item,
+    ];
     useInches = cloud.useInches;
     notifications = cloud.notifications;
     measurementPrivacy = cloud.measurementPrivacy;
@@ -424,6 +456,9 @@ class AppState extends ChangeNotifier {
     notify(user?.isGuest == false ? '"${activeProfile.label}" saved & synced to cloud.' : '"${activeProfile.label}" saved.');
   }
 
+  List<GalleryItem> get savedAiDesigns => generatedGallery.where((g) => g.saved).toList();
+  int get totalSavedCount => favorites.length + savedAiDesigns.length;
+
   void addGalleryItem(GalleryItem item) {
     generatedGallery.insert(0, item);
     if (generatedGallery.length > 24) generatedGallery = generatedGallery.sublist(0, 24);
@@ -442,6 +477,23 @@ class AppState extends ChangeNotifier {
     item.saved = !item.saved;
     item.likes += item.saved ? 1 : -1;
     changed();
+    notify(item.saved ? 'Saved to your Profile (Saved Looks)!' : 'Removed from Saved Looks.');
+  }
+
+  void saveAiDesignToProfile(GalleryItem item) {
+    final existing = generatedGallery.where((x) => x.id == item.id).firstOrNull;
+    if (existing != null) {
+      if (!existing.saved) {
+        existing.saved = true;
+        existing.likes += 1;
+      }
+    } else {
+      item.saved = true;
+      generatedGallery.insert(0, item);
+      if (generatedGallery.length > 24) generatedGallery = generatedGallery.sublist(0, 24);
+    }
+    changed();
+    notify('Saved to your Profile (Saved Looks)!');
   }
 
   void bookOutfit(Outfit o) {

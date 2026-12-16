@@ -137,10 +137,11 @@ async function generateGown(env, body) {
   const silhouette = String(body?.silhouette || "").trim();
   const fabric = String(body?.fabric || "").trim();
   const accent = String(body?.accent || "").trim();
+  const hasExplicitColor = /\b(red|ruby|crimson|burgundy|maroon|pink|rose|blush|magenta|fuchsia|coral|peach|orange|gold|champagne|yellow|emerald|green|sage|olive|mint|teal|turquoise|blue|royal|navy|sapphire|cobalt|sky|purple|violet|lavender|lilac|plum|black|onyx|white|ivory|pearl|cream|silver|grey|gray|bronze|copper|nude)\b/i.test(rawPrompt);
   const parts = [
     "Full-length haute couture fashion studio editorial photograph of a luxury custom prom and gala gown on a graceful fashion model, head-to-toe shot, crisp studio lighting, neutral warm ivory backdrop, magazine quality, ultra-detailed tailoring and beadwork.",
     `Design brief: ${rawPrompt}.`,
-    color ? `Color palette: ${color}.` : "",
+    color && !hasExplicitColor ? `Color palette: ${color}.` : "",
     silhouette ? `Silhouette: ${silhouette}.` : "",
     fabric ? `Fabric: ${fabric}.` : "",
     accent ? `Embellishments: ${accent}.` : "",

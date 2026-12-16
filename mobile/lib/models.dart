@@ -715,11 +715,22 @@ class UserWorkspace {
       'activeProfileId': activeProfileId.isEmpty ? 'profile-primary' : activeProfileId,
       'profiles': [for (final p in profiles.take(20)) p.toJson()],
       'designPrefs': safePrefs.toJson(),
-      // Keep base64 bytes only for the newest render (if under ~480 KB base64) so users/{uid} stays well under Firestore's 1 MiB ceiling.
-      'generatedGallery': [
-        for (var i = 0; i < generatedGallery.take(24).length; i++)
-          generatedGallery[i].toJson(includeBytes: i == 0 && (generatedGallery[i].imageBytes?.length ?? 0) < 360000),
-      ],
+      // Pack full image bytes for saved & newest AI renders up to ~560 KB raw (~750 KB base64) so users/{uid} stays safely under Firestore's 1 MiB ceiling.
+      'generatedGallery': () {
+        var budget = 560000;
+        final out = <Map<String, dynamic>>[];
+        final ordered = [
+          ...generatedGallery.where((g) => g.saved),
+          ...generatedGallery.where((g) => !g.saved),
+        ].take(24);
+        for (final g in ordered) {
+          final len = g.imageBytes?.length ?? 0;
+          final keepBytes = len > 0 && len <= budget;
+          if (keepBytes) budget -= len;
+          out.add(g.toJson(includeBytes: keepBytes));
+        }
+        return out;
+      }(),
       'updatedAtMs': updatedAtMs,
     };
   }
