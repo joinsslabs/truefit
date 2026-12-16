@@ -30,9 +30,9 @@ class _HomeScreenState extends State<HomeScreen> {
         if (s.totalSavedCount > 0) '${s.totalSavedCount} saved ${s.totalSavedCount == 1 ? 'look' : 'looks'}',
         if (s.designPrefs.hasAny) 'your sketch & preferences',
       ];
-      personalLine = 'Ready whenever you are — ${bits.join(' and ')} saved to your atelier.';
+      personalLine = 'Ready whenever you are — ${bits.join(' and ')} saved to your profile.';
     } else {
-      personalLine = 'Your bespoke atelier is ready. Let’s create something unforgettable.';
+      personalLine = 'Your Luzige Fit studio is ready. Let’s create something unforgettable.';
     }
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
