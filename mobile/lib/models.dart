@@ -456,7 +456,7 @@ class UserAccount {
 
 // ---- Luzige Couture US Prom & Gala Catalog ----
 
-const heroImage = 'assets/images/luzige_hero.jpg';
+const heroImage = 'assets/images/pageant_queen_gold.jpg';
 const luzigeLogoGold = 'assets/images/luzige_logo_gold.png';
 const luzigeCrest = 'assets/images/luzige_crest.png';
 
