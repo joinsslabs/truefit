@@ -120,7 +120,9 @@ class AppState extends ChangeNotifier {
       useInches = s['useInches'] ?? true;
     }
     designPrefs = read(_k.designPrefs, (j) => DesignPreferences.fromJson(j as Map)) ?? DesignPreferences();
-    generatedGallery = read(_k.gallery, (j) => [for (final x in j) GalleryItem.fromJson(x as Map)]) ?? [];
+    generatedGallery = (read(_k.gallery, (j) => [for (final x in j) GalleryItem.fromJson(x as Map)]) ?? [])
+        .where((g) => !(g.imageUrl ?? '').contains('pollinations.ai'))
+        .toList();
   }
 
   /// Start real-time Firestore listeners for public catalog/settings + user/admin orders + personal workspace.
@@ -213,10 +215,11 @@ class AppState extends ChangeNotifier {
       final mergedPrefs = (!cloud.designPrefs.hasAny && designPrefs.hasAny) ? designPrefs : cloud.designPrefs;
       if (!cloud.designPrefs.hasAny && designPrefs.hasAny) mergedBack = true;
 
-      // Merge AI gallery renders by ID
+      // Merge AI gallery renders by ID (ignoring any legacy Pollinations URLs)
       final seenGal = <String>{};
       final mergedGal = <GalleryItem>[];
       for (final item in [...cloud.generatedGallery, ...generatedGallery]) {
+        if ((item.imageUrl ?? '').contains('pollinations.ai')) continue;
         if (seenGal.add(item.id)) mergedGal.add(item);
       }
       if (mergedGal.length > 24) mergedGal.removeRange(24, mergedGal.length);
@@ -303,7 +306,17 @@ class AppState extends ChangeNotifier {
       'useInches': useInches,
     }));
     _p.setString(_k.designPrefs, jsonEncode(designPrefs.toJson()));
-    _p.setString(_k.gallery, jsonEncode([for (final x in generatedGallery) x.toJson()]));
+    try {
+      _p.setString(
+        _k.gallery,
+        jsonEncode([
+          for (var i = 0; i < generatedGallery.length; i++) generatedGallery[i].toJson(includeBytes: i < 4),
+        ]),
+      );
+    } catch (_) {
+      // Fallback if browser localStorage quota is tight: save metadata without large base64 payloads
+      _p.setString(_k.gallery, jsonEncode([for (final x in generatedGallery) x.toJson(includeBytes: false)]));
+    }
   }
 
   void changed({bool syncCloud = true}) {
@@ -415,6 +428,14 @@ class AppState extends ChangeNotifier {
     generatedGallery.insert(0, item);
     if (generatedGallery.length > 24) generatedGallery = generatedGallery.sublist(0, 24);
     changed();
+  }
+
+  void removeGalleryItem(String id) {
+    final before = generatedGallery.length;
+    generatedGallery.removeWhere((x) => x.id == id);
+    if (generatedGallery.length == before) return;
+    changed();
+    notify('Generated design discarded.');
   }
 
   void toggleGalleryLike(GalleryItem item) {

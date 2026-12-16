@@ -55,3 +55,22 @@ Future<StyleAnalysis> analyzeStyle({required Uint8List photo, required double he
   final j = await _post('/api/style-analyze', {'imageBase64': base64Encode(photo), 'imageMimeType': mimeOf(photo), 'heightCm': heightCm});
   return StyleAnalysis.fromJson(j);
 }
+
+Future<Uint8List> generateGownImage({
+  required String prompt,
+  required String color,
+  required String silhouette,
+  required String fabric,
+  required String accent,
+}) async {
+  final j = await _post('/api/generate-gown', {
+    'prompt': prompt,
+    'color': color,
+    'silhouette': silhouette,
+    'fabric': fabric,
+    'accent': accent,
+  });
+  final b64 = '${j['imageBase64'] ?? ''}';
+  if (b64.isEmpty) throw AiError('The AI studio did not return an image. Please try again.');
+  return base64Decode(b64);
+}

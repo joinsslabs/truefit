@@ -1,8 +1,7 @@
-// AI Studio Gallery: visualize custom prom & gala gowns, tap trending US prom ideas, or order featured Luzige couture.
-import 'dart:math';
-
+// AI Studio Gallery: visualize custom prom & gala gowns with watermark-free Flux AI, tap trending US prom ideas, or order featured Luzige couture.
 import 'package:material_ui/material_ui.dart';
 
+import '../ai.dart';
 import '../models.dart';
 import '../state.dart';
 import '../ui.dart';
@@ -50,23 +49,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (preset != null) _promptCtrl.text = preset;
     setState(() => _generating = true);
 
-    final fullPrompt =
-        '$text, $_color color palette, $_silhouette silhouette, luxurious $_fabric, embellished with $_accent, luxury couture runway photo, photorealistic, elegant studio lighting';
-    final seed = 10000 + Random().nextInt(90000);
-    final url =
-        'https://image.pollinations.ai/prompt/${Uri.encodeComponent(fullPrompt)}?width=800&height=1000&model=flux&nologo=true&seed=$seed';
-
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
-    s.addGalleryItem(GalleryItem(
-      id: 'gen-${DateTime.now().millisecondsSinceEpoch}',
-      prompt: text,
-      imageUrl: url,
-      timestamp: 'Just now · AI Studio Render',
-      likes: 1,
-    ));
-    setState(() => _generating = false);
-    s.notify('Gown concept added to your AI Studio Gallery.');
+    try {
+      final bytes = await generateGownImage(
+        prompt: text,
+        color: _color,
+        silhouette: _silhouette,
+        fabric: _fabric,
+        accent: _accent,
+      );
+      if (!mounted) return;
+      s.addGalleryItem(GalleryItem(
+        id: 'gen-${DateTime.now().millisecondsSinceEpoch}',
+        prompt: text,
+        imageBytes: bytes,
+        timestamp: 'Just now · Luzige AI Studio',
+        likes: 1,
+      ));
+      s.notify('Couture gown rendered! Tap Order to commission this look.');
+    } on AiError catch (e) {
+      if (mounted) s.notify(e.message);
+    } catch (_) {
+      if (mounted) s.notify('Could not render gown right now. Please try again.');
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
   }
 
   Widget _selector(String label, String value, List<String> options, ValueChanged<String> onChanged) {
@@ -205,98 +211,135 @@ class _GalleryScreenState extends State<GalleryScreen> {
       const SizedBox(height: 12),
 
       for (final item in allItems)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: card(
-            padding: EdgeInsets.zero,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                child: AspectRatio(
-                  aspectRatio: 4 / 5,
-                  child: Stack(fit: StackFit.expand, children: [
-                    const ColoredBox(color: Color(0xFFF3EFE6)),
-                    if (item.imageBytes != null)
-                      Image.memory(item.imageBytes!, fit: BoxFit.cover, alignment: Alignment.topCenter)
-                    else if (item.imageAsset != null)
-                      Image.asset(item.imageAsset!, fit: BoxFit.cover, alignment: Alignment.topCenter)
-                    else if (item.imageUrl != null)
-                      Image.network(
-                        item.imageUrl!,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
-                        loadingBuilder: (_, child, p) => p == null
-                            ? child
-                            : const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                CircularProgressIndicator(color: gold),
-                                SizedBox(height: 10),
-                                Text('Rendering AI couture gown...', style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                              ])),
-                        errorBuilder: (_, _, _) => Container(
-                          color: const Color(0xFF1A1724),
-                          padding: const EdgeInsets.all(24),
-                          alignment: Alignment.center,
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.auto_awesome, color: gold, size: 36),
-                            const SizedBox(height: 10),
-                            Text(item.prompt, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 6),
-                            Text('Tap Order below to send this concept to Luzige Couture.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12)),
-                          ]),
-                        ),
-                      ),
-                    Positioned(
-                      top: 10,
-                      left: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: const Color(0xCC121018), borderRadius: BorderRadius.circular(20)),
-                        child: Text(item.timestamp, style: const TextStyle(color: goldLight, fontSize: 11, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Material(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => setState(() => s.toggleGalleryLike(item)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(item.saved ? Icons.favorite : Icons.favorite_border, color: item.saved ? rose : dark, size: 17),
-                              const SizedBox(width: 4),
-                              Text('${item.likes}', style: const TextStyle(color: dark, fontSize: 12, fontWeight: FontWeight.w800)),
+        Builder(builder: (context) {
+          final isGenerated = item.id.startsWith('gen-');
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: card(
+              padding: EdgeInsets.zero,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 5,
+                    child: Stack(fit: StackFit.expand, children: [
+                      const ColoredBox(color: Color(0xFFF3EFE6)),
+                      if (item.imageBytes != null)
+                        Image.memory(item.imageBytes!, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                      else if (item.imageAsset != null)
+                        Image.asset(item.imageAsset!, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                      else if (item.imageUrl != null)
+                        Image.network(
+                          item.imageUrl!,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          loadingBuilder: (_, child, p) => p == null
+                              ? child
+                              : const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                  CircularProgressIndicator(color: gold),
+                                  SizedBox(height: 10),
+                                  Text('Rendering AI couture gown...', style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                ])),
+                          errorBuilder: (_, _, _) => Container(
+                            color: const Color(0xFF1A1724),
+                            padding: const EdgeInsets.all(24),
+                            alignment: Alignment.center,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.auto_awesome, color: gold, size: 36),
+                              const SizedBox(height: 10),
+                              Text(item.prompt, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Text('Tap Order below to send this concept to Luzige Couture.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 12)),
                             ]),
                           ),
                         ),
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: const Color(0xCC121018), borderRadius: BorderRadius.circular(20)),
+                          child: Text(item.timestamp, style: const TextStyle(color: goldLight, fontSize: 11, fontWeight: FontWeight.w700)),
+                        ),
                       ),
-                    ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(20),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => setState(() => s.toggleGalleryLike(item)),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(item.saved ? Icons.favorite : Icons.favorite_border, color: item.saved ? rose : dark, size: 17),
+                                  const SizedBox(width: 4),
+                                  Text('${item.likes}', style: const TextStyle(color: dark, fontSize: 12, fontWeight: FontWeight.w800)),
+                                ]),
+                              ),
+                            ),
+                          ),
+                          if (isGenerated) ...[
+                            const SizedBox(width: 6),
+                            Material(
+                              color: const Color(0xCC121018),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                tooltip: 'Discard render',
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                padding: EdgeInsets.zero,
+                                onPressed: () => s.removeGalleryItem(item.id),
+                                icon: const Icon(Icons.delete_outline, color: Colors.white, size: 18),
+                              ),
+                            ),
+                          ],
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item.prompt, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: dark, height: 1.35)),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(46),
+                            backgroundColor: dark,
+                            foregroundColor: goldLight,
+                          ),
+                          onPressed: () => s.orderGalleryDesign(item),
+                          icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                          label: const Text('Order This Custom Dress'),
+                        ),
+                      ),
+                      if (isGenerated) ...[
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            foregroundColor: rose,
+                            side: BorderSide(color: rose.withValues(alpha: 0.4)),
+                          ),
+                          onPressed: () => s.removeGalleryItem(item.id),
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Discard'),
+                        ),
+                      ],
+                    ]),
                   ]),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(item.prompt, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: dark, height: 1.35)),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(46),
-                      backgroundColor: dark,
-                      foregroundColor: goldLight,
-                    ),
-                    onPressed: () => s.orderGalleryDesign(item),
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                    label: const Text('Order This Custom Dress'),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
+              ]),
+            ),
+          );
+        }),
     ]);
   }
 }

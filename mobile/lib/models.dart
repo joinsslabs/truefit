@@ -302,21 +302,26 @@ class GalleryItem {
     this.likes = 1,
     this.saved = false,
   });
-  factory GalleryItem.fromJson(Map j) => GalleryItem(
-        id: '${j['id']}',
-        prompt: '${j['prompt']}',
-        timestamp: '${j['timestamp'] ?? 'AI Studio Render'}',
-        imageAsset: j['imageAsset'] as String?,
-        imageUrl: j['imageUrl'] as String?,
-        likes: (j['likes'] as num?)?.toInt() ?? 1,
-        saved: j['saved'] == true,
-      );
-  Map<String, dynamic> toJson() => {
+  factory GalleryItem.fromJson(Map j) {
+    final b64 = j['imageBase64'] as String?;
+    return GalleryItem(
+      id: '${j['id']}',
+      prompt: '${j['prompt']}',
+      timestamp: '${j['timestamp'] ?? 'AI Studio Render'}',
+      imageAsset: j['imageAsset'] as String?,
+      imageUrl: j['imageUrl'] as String?,
+      imageBytes: (b64 != null && b64.isNotEmpty) ? base64Decode(b64) : null,
+      likes: (j['likes'] as num?)?.toInt() ?? 1,
+      saved: j['saved'] == true,
+    );
+  }
+  Map<String, dynamic> toJson({bool includeBytes = true}) => {
         'id': id,
         'prompt': prompt,
         'timestamp': timestamp,
         'imageAsset': imageAsset,
         'imageUrl': imageUrl,
+        if (includeBytes && imageBytes != null) 'imageBase64': base64Encode(imageBytes!),
         'likes': likes,
         'saved': saved,
       };
@@ -710,7 +715,11 @@ class UserWorkspace {
       'activeProfileId': activeProfileId.isEmpty ? 'profile-primary' : activeProfileId,
       'profiles': [for (final p in profiles.take(20)) p.toJson()],
       'designPrefs': safePrefs.toJson(),
-      'generatedGallery': [for (final g in generatedGallery.take(24)) g.toJson()],
+      // Keep base64 bytes only for the newest render (if under ~480 KB base64) so users/{uid} stays well under Firestore's 1 MiB ceiling.
+      'generatedGallery': [
+        for (var i = 0; i < generatedGallery.take(24).length; i++)
+          generatedGallery[i].toJson(includeBytes: i == 0 && (generatedGallery[i].imageBytes?.length ?? 0) < 360000),
+      ],
       'updatedAtMs': updatedAtMs,
     };
   }
