@@ -33,6 +33,35 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:718621617868:android:e532e2b17d13c28401dc69",
+        "android_client_info": {
+          "package_name": "com.luzige.fit"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "718621617868-pfl9kooa4qev2gdcmd0qabbqrl3s3sc0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6GBmzkVRcOO8KMLbIvuew8GV4ZQC58Ig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "718621617868-pfl9kooa4qev2gdcmd0qabbqrl3s3sc0.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

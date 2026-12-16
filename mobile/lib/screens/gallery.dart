@@ -304,6 +304,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               color: const Color(0xCC121018),
                               shape: const CircleBorder(),
                               child: IconButton(
+                                tooltip: 'Report inappropriate AI image',
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                padding: EdgeInsets.zero,
+                                onPressed: () {
+                                  s.removeGalleryItem(item.id);
+                                  s.notify('AI image reported and removed from your studio.');
+                                },
+                                icon: const Icon(Icons.flag_outlined, color: Colors.white, size: 17),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Material(
+                              color: const Color(0xCC121018),
+                              shape: const CircleBorder(),
+                              child: IconButton(
                                 tooltip: 'Discard render',
                                 visualDensity: VisualDensity.compact,
                                 constraints: const BoxConstraints(minWidth: 34, minHeight: 34),

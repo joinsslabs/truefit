@@ -17,11 +17,15 @@ class AuthFailure implements Exception {
 class AuthService {
   static bool _ready = false;
 
+  // Web OAuth Client ID (client_type 3 from google-services.json) required for Android Google Sign-In
+  static const _androidServerClientId =
+      '718621617868-pfl9kooa4qev2gdcmd0qabbqrl3s3sc0.apps.googleusercontent.com';
+
   static Future<void> init() async {
     if (_ready) return;
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     if (!kIsWeb) {
-      await GoogleSignIn.instance.initialize();
+      await GoogleSignIn.instance.initialize(serverClientId: _androidServerClientId);
     }
     _ready = true;
   }
@@ -183,5 +187,20 @@ class AuthService {
     try {
       await FirebaseAuth.instance.signOut();
     } catch (_) {}
+  }
+
+  /// Permanently deletes the signed-in user's Firebase Auth account (Play Store policy requirement).
+  static Future<void> deleteAccount() async {
+    await init();
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) return;
+    try {
+      await u.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        throw const AuthFailure('For security, please sign out and sign back in once, then tap Delete Account again.');
+      }
+      throw AuthFailure(_friendlyError(e));
+    }
   }
 }

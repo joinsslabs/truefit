@@ -348,7 +348,7 @@ class _InfoSheetState extends State<_InfoSheet> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final title = {'settings': 'Settings & Privacy', 'terms': 'Terms & Conditions', 'privacy': 'Privacy Policy', 'help': 'Help & Support'}[view]!;
+    final title = {'settings': 'Settings & Privacy', 'terms': 'Terms & Conditions', 'privacy': 'Privacy Policy', 'help': 'Help & Support', 'delete': 'Delete Account'}[view]!;
     Widget back() => TextButton(onPressed: () => setState(() => view = 'settings'), child: const Text('Back to Settings'));
     return Padding(padding: const EdgeInsets.fromLTRB(22, 18, 22, 28), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: Text(title, style: display(20))), IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close))]),
@@ -366,6 +366,37 @@ class _InfoSheetState extends State<_InfoSheet> {
             title: const Text('Measurement privacy', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: const Text('Share measurements only when submitting a custom order')),
         ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.description_outlined), title: const Text('Terms & Conditions'), onTap: () => setState(() => view = 'terms')),
         ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.shield_outlined), title: const Text('Privacy Policy'), onTap: () => setState(() => view = 'privacy')),
+        if (s.user != null && !s.user!.isGuest)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.delete_forever_outlined, color: rose),
+            title: const Text('Delete Account & Data', style: TextStyle(color: rose, fontWeight: FontWeight.w700)),
+            subtitle: const Text('Permanently delete your account, fit profiles & saved designs'),
+            onTap: () => setState(() => view = 'delete'),
+          ),
+      ],
+      if (view == 'delete') ...[
+        const Text(
+          'This permanently deletes your Luzige Fit account, cloud-synced fit profiles, saved looks, AI gallery renders, and sketchpad data. This action cannot be undone.',
+          style: TextStyle(height: 1.45),
+        ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: rose, foregroundColor: Colors.white),
+          onPressed: () async {
+            final nav = Navigator.of(context);
+            try {
+              await s.deleteAccount();
+              if (mounted) nav.pop();
+            } catch (e) {
+              s.notify('$e');
+            }
+          },
+          icon: const Icon(Icons.delete_forever),
+          label: const Text('Permanently Delete My Account'),
+        ),
+        const SizedBox(height: 6),
+        back(),
       ],
       if (view == 'terms') ...[
         const Text('Luzige Fit provides style inspiration, AI-assisted measurement estimates, and custom fitting workflows for the studio.'),

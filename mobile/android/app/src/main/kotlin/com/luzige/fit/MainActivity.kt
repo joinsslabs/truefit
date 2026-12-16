@@ -1,4 +1,4 @@
-package ai.truefit.truefit
+package com.luzige.fit
 
 import io.flutter.embedding.android.FlutterActivity
 

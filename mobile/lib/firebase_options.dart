@@ -24,7 +24,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyD6GBmzkVRcOO8KMLbIvuew8GV4ZQC58Ig',
-    appId: '1:718621617868:android:0c834ab0639facb401dc69',
+    appId: '1:718621617868:android:e532e2b17d13c28401dc69',
     messagingSenderId: '718621617868',
     projectId: 'luzige-fit-couture',
     storageBucket: 'luzige-fit-couture.firebasestorage.app',

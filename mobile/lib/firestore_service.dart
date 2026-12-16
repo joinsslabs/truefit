@@ -141,4 +141,8 @@ class FirestoreService {
   static Future<void> saveUserWorkspace(UserWorkspace workspace) async {
     await _db.collection('users').doc(workspace.uid).set(workspace.toFirestore());
   }
+
+  static Future<void> deleteUserWorkspace(String uid) async {
+    await _db.collection('users').doc(uid).delete();
+  }
 }

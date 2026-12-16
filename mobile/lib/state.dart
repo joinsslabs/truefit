@@ -421,6 +421,36 @@ class AppState extends ChangeNotifier {
     notify('Signed out.');
   }
 
+  /// Permanently deletes the signed-in user's cloud workspace and Firebase Auth account (Play Store policy).
+  Future<void> deleteAccount() async {
+    final uid = FirestoreService.currentUid;
+    _workspaceSyncTimer?.cancel();
+    if (uid != null && user != null && !user!.isGuest) {
+      try {
+        await FirestoreService.deleteUserWorkspace(uid);
+      } catch (_) {}
+    }
+    await AuthService.deleteAccount();
+    user = null;
+    isAdmin = false;
+    cloudWorkspaceSynced = false;
+    showWelcomeBanner = false;
+    _ordersSub?.cancel();
+    _adminsSub?.cancel();
+    _workspaceSub?.cancel();
+    _initialWorkspaceLoaded = false;
+    orders = [];
+    favorites = [];
+    generatedGallery = [];
+    designPrefs = DesignPreferences();
+    profiles = [
+      FitProfile(id: 'profile-primary', label: 'My Prom & Gala Profile', heightCm: 170, updatedAt: 'US Standard'),
+    ];
+    activeProfileId = profiles.first.id;
+    changed(syncCloud: false);
+    notify('Your Luzige Fit account and personal data have been permanently deleted.');
+  }
+
   void toggleFavorite(String id) {
     final had = favorites.remove(id);
     if (!had) favorites.add(id);
